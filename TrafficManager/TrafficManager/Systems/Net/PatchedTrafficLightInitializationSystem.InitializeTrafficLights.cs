@@ -1,0 +1,903 @@
+using System.Runtime.CompilerServices;
+using Colossal.Collections;
+using Colossal.Mathematics;
+using Game.Common;
+using Game.Net;
+using Game.Pathfind;
+using Game.Prefabs;
+using Game.Settings;
+using Game.Simulation;
+using Game.Tools;
+using TrafficManager.Components;
+using TrafficManager.Systems.Simulation;
+using TrafficManager.Utils;
+using Unity.Burst;
+using Unity.Burst.Intrinsics;
+using Unity.Collections;
+using Unity.Entities;
+using Unity.Entities.Internal;
+using Unity.Jobs;
+using Unity.Mathematics;
+using UnityEngine.Scripting;
+using CarLane = Game.Net.CarLane;
+using CarLaneFlags = Game.Net.CarLaneFlags;
+using ConnectedEdge = Game.Net.ConnectedEdge;
+using Curve = Game.Net.Curve;
+using Edge = Game.Net.Edge;
+using EdgeGeometry = Game.Net.EdgeGeometry;
+using EdgeIterator = Game.Net.EdgeIterator;
+using EdgeIteratorValue = Game.Net.EdgeIteratorValue;
+using Lane = Game.Net.Lane;
+using LaneOverlap = Game.Net.LaneOverlap;
+using LaneSignal = Game.Net.LaneSignal;
+using LaneSignalFlags = Game.Net.LaneSignalFlags;
+using MasterLane = Game.Net.MasterLane;
+using Node = Game.Net.Node;
+using PedestrianLane = Game.Net.PedestrianLane;
+using PedestrianLaneFlags = Game.Net.PedestrianLaneFlags;
+using RoadTypes = Game.Net.RoadTypes;
+using SecondaryLane = Game.Net.SecondaryLane;
+using SlaveLane = Game.Net.SlaveLane;
+using SubLane = Game.Net.SubLane;
+using TrackLane = Game.Net.TrackLane;
+using TrafficLightFlags = Game.Net.TrafficLightFlags;
+using TrafficLights = Game.Net.TrafficLights;
+using TrafficLightState = Game.Net.TrafficLightState;
+using TrainTrack = Game.Net.TrainTrack;
+
+namespace TrafficManager.Systems.Net
+{
+    public partial class PatchedTrafficLightInitializationSystem : Game.GameSystemBase
+    {
+        private struct LaneGroup
+        {
+            public float2 m_StartDirection;
+
+            public float2 m_EndDirection;
+
+            public int2 m_LaneRange;
+
+            public int m_GroupIndex;
+
+            public ushort m_GroupMask;
+
+            public bool m_IsStraight;
+
+            public bool m_IsCombined;
+
+            public bool m_IsUnsafe;
+
+            public bool m_IsTrack;
+
+            public bool m_IsWaterway;
+
+            public bool m_IsPedestrian;
+        }
+
+        [BurstCompile]
+        private struct InitializeTrafficLightsJob : IJobChunk
+        {
+            [ReadOnly]
+            public EntityTypeHandle m_EntityType;
+
+            [ReadOnly]
+            public ComponentTypeHandle<Owner> m_OwnerType;
+
+            [ReadOnly]
+            public BufferTypeHandle<SubLane> m_SubLaneType;
+
+            [ReadOnly]
+            public BufferTypeHandle<Game.Objects.SubObject> m_SubObjectType;
+
+            public ComponentTypeHandle<TrafficLights> m_TrafficLightsType;
+
+            [ReadOnly]
+            public ComponentLookup<MasterLane> m_MasterLaneData;
+
+            [ReadOnly]
+            public ComponentLookup<SlaveLane> m_SlaveLaneData;
+
+            [ReadOnly]
+            public ComponentLookup<CarLane> m_CarLaneData;
+
+            [ReadOnly]
+            public ComponentLookup<PedestrianLane> m_PedestrianLaneData;
+
+            [ReadOnly]
+            public ComponentLookup<SecondaryLane> m_SecondaryLaneData;
+
+            [ReadOnly]
+            public ComponentLookup<Curve> m_CurveData;
+
+            [ReadOnly]
+            public ComponentLookup<Edge> m_EdgeData;
+
+            [ReadOnly]
+            public ComponentLookup<Node> m_NodeData;
+
+            [ReadOnly]
+            public ComponentLookup<Lane> m_LaneData;
+
+            [ReadOnly]
+            public ComponentLookup<PointOfInterest> m_PointOfInterestData;
+
+            [ReadOnly]
+            public ComponentLookup<Temp> m_TempData;
+
+            [ReadOnly]
+            public ComponentLookup<Hidden> m_HiddenData;
+
+            [ReadOnly]
+            public ComponentLookup<PrefabRef> m_PrefabRefData;
+
+            [ReadOnly]
+            public ComponentLookup<CarLaneData> m_PrefabCarLaneData;
+
+            [ReadOnly]
+            public ComponentLookup<MoveableBridgeData> m_PrefabMoveableBridgeData;
+
+            [ReadOnly]
+            public BufferLookup<SubLane> m_SubLanes;
+
+            [ReadOnly]
+            public BufferLookup<LaneOverlap> m_Overlaps;
+
+            [ReadOnly]
+            public BufferLookup<ConnectedEdge> m_ConnectedEdges;
+
+            [ReadOnly]
+            public BufferLookup<Game.Objects.SubObject> m_SubObjects;
+
+            [NativeDisableParallelForRestriction]
+            public ComponentLookup<LaneSignal> m_LaneSignalData;
+
+            public TrafficManager.Settings.Values m_Settings;
+
+            public bool m_LeftHandTraffic;
+
+            [ReadOnly]
+            public ComponentTypeHandle<TrafficLightMember> m_TrafficLightMemberType;
+
+            [ReadOnly]
+            public BufferTypeHandle<ConnectedEdge> m_ConnectedEdgeType;
+
+            [ReadOnly]
+            public BufferTypeHandle<NodeEdgeGroupMasks> m_NodeEdgeGroupMasksType;
+
+            [ReadOnly]
+            public BufferTypeHandle<NodeSubLaneGroupMasks> m_NodeSubLaneGroupMasksType;
+
+            [ReadOnly]
+            public ComponentLookup<TrackLane> m_TrackLaneLookup;
+
+            [ReadOnly]
+            public ComponentLookup<TrainTrack> m_TrainTrackLookup;
+
+            [ReadOnly]
+            public ComponentLookup<EdgeGeometry> m_EdgeGeometryLookup;
+
+            [ReadOnly]
+            public BufferLookup<LaneOverlap> m_LaneOverlapLookup;
+
+            [ReadOnly]
+            public BufferLookup<CustomPhase> m_CustomPhaseLookup;
+
+            public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                NativeList<LaneGroup> groups = new NativeList<LaneGroup>(16, Allocator.Temp);
+                NativeList<LaneGroup> vehicleLanes = new NativeList<LaneGroup>(16, Allocator.Temp);
+                NativeList<LaneGroup> pedestrianLanes = new NativeList<LaneGroup>(16, Allocator.Temp);
+                NativeHashMap<PathNode, int> groupIndexMap = default;
+                NativeArray<Entity> nativeArray = chunk.GetNativeArray(m_EntityType);
+                NativeArray<Owner> nativeArray2 = chunk.GetNativeArray(ref m_OwnerType);
+                NativeArray<TrafficLights> nativeArray3 = chunk.GetNativeArray(ref m_TrafficLightsType);
+                BufferAccessor<SubLane> bufferAccessor = chunk.GetBufferAccessor(ref m_SubLaneType);
+                BufferAccessor<Game.Objects.SubObject> bufferAccessor2 = chunk.GetBufferAccessor(ref m_SubObjectType);
+
+                NativeArray<TrafficLightMember> trafficLightMemberArray = chunk.GetNativeArray(ref m_TrafficLightMemberType);
+                BufferAccessor<ConnectedEdge> connectedEdgeAccessor = chunk.GetBufferAccessor(ref m_ConnectedEdgeType);
+                BufferAccessor<NodeEdgeGroupMasks> nodeEdgeGroupMasksAccessor = chunk.GetBufferAccessor(ref m_NodeEdgeGroupMasksType);
+                BufferAccessor<NodeSubLaneGroupMasks> nodeSubLaneGroupMasksAccessor = chunk.GetBufferAccessor(ref m_NodeSubLaneGroupMasksType);
+
+                for (int i = 0; i < nativeArray3.Length; i++)
+                {
+                    Entity entity = nativeArray[i];
+                    TrafficLights trafficLights = nativeArray3[i];
+                    DynamicBuffer<SubLane> subLanes = bufferAccessor[i];
+                    bool flag = (trafficLights.m_Flags & TrafficLightFlags.LevelCrossing) != 0;
+                    bool flag2 = false;
+                    bool isSubNode = false;
+                    int groupCount = 0;
+                    MoveableBridgeData moveableBridgeData = default;
+                    DynamicBuffer<Game.Objects.SubObject> value2;
+                    if (flag && CollectionUtils.TryGet(nativeArray2, i, out var value) && FindMoveableBridgeData(entity, value.m_Owner, out moveableBridgeData))
+                    {
+                        flag2 = true;
+                        isSubNode = true;
+                        trafficLights.m_Flags |= TrafficLightFlags.MoveableBridge | TrafficLightFlags.IsSubNode;
+                    }
+                    else if (flag && CollectionUtils.TryGet(bufferAccessor2, i, out value2) && FindMoveableBridgeData(value2, out moveableBridgeData))
+                    {
+                        flag2 = true;
+                        trafficLights.m_Flags &= ~TrafficLightFlags.IsSubNode;
+                        trafficLights.m_Flags |= TrafficLightFlags.MoveableBridge;
+                    }
+                    else
+                    {
+                        trafficLights.m_Flags &= ~(TrafficLightFlags.MoveableBridge | TrafficLightFlags.IsSubNode);
+                    }
+
+                    DynamicBuffer<ConnectedEdge> connectedEdges = connectedEdgeAccessor[i];
+                    if (
+                        trafficLightMemberArray.Length > 0
+                        && m_CustomPhaseLookup.TryGetBuffer(trafficLightMemberArray[i].m_TrafficLightGroup, out var customPhaseBuffer)
+                        && customPhaseBuffer.Length > 0
+                    )
+                    {
+                        groupCount = customPhaseBuffer.Length;
+                        if (nodeEdgeGroupMasksAccessor.Length > 0 && nodeSubLaneGroupMasksAccessor.Length > 0)
+                        {
+                            PhaseGenerateUtils.SetupCustomPhases(
+                                trafficLights,
+                                connectedEdges,
+                                subLanes,
+                                nodeEdgeGroupMasksAccessor[i],
+                                nodeSubLaneGroupMasksAccessor[i],
+                                m_LaneData,
+                                m_MasterLaneData,
+                                m_CarLaneData,
+                                m_TrackLaneLookup,
+                                m_PedestrianLaneData,
+                                m_LaneSignalData,
+                                m_SubLanes
+                            );
+                        }
+                    }
+                    else
+                    {
+                        PhaseGenerateUtils.GetEdgeCount(
+                            entity,
+                            out var sourceEdgeCount,
+                            out var destEdgeCount,
+                            m_EdgeData,
+                            m_EdgeGeometryLookup,
+                            subLanes,
+                            connectedEdges,
+                            m_LaneData,
+                            m_CarLaneData,
+                            m_TrackLaneLookup,
+                            m_LaneSignalData,
+                            m_SubLanes
+                        );
+                        bool canGenerate = (trafficLights.m_Flags & TrafficLightFlags.MoveableBridge) == 0;
+                        foreach (var subLane in subLanes)
+                        {
+                            if (m_TrainTrackLookup.HasComponent(subLane.m_SubLane))
+                            {
+                                canGenerate = false;
+                            }
+                        }
+                        if (canGenerate && m_Settings.m_ProtectedCentreTurn && sourceEdgeCount == 4 && destEdgeCount <= 4)
+                        {
+                            PhaseGenerateUtils.SetupProtectedCentreTurn(
+                                m_LeftHandTraffic,
+                                entity,
+                                connectedEdges,
+                                subLanes,
+                                out groupCount,
+                                ref trafficLights,
+                                m_EdgeData,
+                                m_EdgeGeometryLookup,
+                                m_LaneData,
+                                m_MasterLaneData,
+                                m_CarLaneData,
+                                m_TrackLaneLookup,
+                                m_PedestrianLaneData,
+                                m_LaneSignalData,
+                                m_LaneOverlapLookup,
+                                m_SubLanes
+                            );
+                        }
+                        else if (canGenerate && m_Settings.m_SplitPhasing)
+                        {
+                            PhaseGenerateUtils.SetupSplitPhasing(
+                                m_LeftHandTraffic,
+                                connectedEdges,
+                                subLanes,
+                                out groupCount,
+                                ref trafficLights,
+                                m_LaneData,
+                                m_MasterLaneData,
+                                m_CarLaneData,
+                                m_TrackLaneLookup,
+                                m_PedestrianLaneData,
+                                m_LaneSignalData,
+                                m_LaneOverlapLookup,
+                                m_SubLanes
+                            );
+                        }
+                        else
+                        {
+                            FillLaneBuffers(subLanes, vehicleLanes, pedestrianLanes);
+                            if (flag2)
+                            {
+                                ProcessMoveableBridgeLanes(
+                                    entity,
+                                    vehicleLanes,
+                                    pedestrianLanes,
+                                    groups,
+                                    subLanes,
+                                    moveableBridgeData,
+                                    isSubNode,
+                                    ref groupIndexMap,
+                                    out groupCount
+                                );
+                            }
+                            else
+                            {
+                                ProcessVehicleLaneGroups(vehicleLanes, groups, flag, out groupCount);
+                                ProcessPedestrianLaneGroups(subLanes, pedestrianLanes, groups, flag, ref groupCount);
+                            }
+                            InitializeTrafficLights(subLanes, groups, groupCount, flag, flag2, ref trafficLights);
+                            groups.Clear();
+                        }
+
+                        if (m_Settings.m_AlwaysGreenKerbsideTurn)
+                        {
+                            PhaseGenerateUtils.AddAlwaysGreenKerbsideTurn(
+                                m_LeftHandTraffic,
+                                entity,
+                                connectedEdges,
+                                subLanes,
+                                ref groupCount,
+                                ref trafficLights,
+                                m_EdgeData,
+                                m_EdgeGeometryLookup,
+                                m_LaneData,
+                                m_PedestrianLaneData,
+                                m_LaneSignalData,
+                                m_SubLanes
+                            );
+                        }
+
+                        if (m_Settings.m_ExclusivePedestrian)
+                        {
+                            PhaseGenerateUtils.AddExclusivePedestrianPhase(subLanes, ref groupCount, ref trafficLights, m_PedestrianLaneData, m_LaneSignalData);
+                        }
+                    }
+
+                    InitializeTrafficLights(subLanes, groups, groupCount, flag, flag2, ref trafficLights);
+                    nativeArray3[i] = trafficLights;
+                    groups.Clear();
+                    vehicleLanes.Clear();
+                    pedestrianLanes.Clear();
+                }
+                groups.Dispose();
+                vehicleLanes.Dispose();
+                pedestrianLanes.Dispose();
+                if (groupIndexMap.IsCreated)
+                {
+                    groupIndexMap.Dispose();
+                }
+            }
+
+            private bool FindMoveableBridgeData(Entity node, Entity owner, out MoveableBridgeData moveableBridgeData)
+            {
+                moveableBridgeData = default;
+                if (!m_EdgeData.TryGetComponent(owner, out var componentData))
+                {
+                    return false;
+                }
+                Node node2 = m_NodeData[node];
+                Curve curve = m_CurveData[owner];
+                float num = math.distancesq(node2.m_Position, curve.m_Bezier.a);
+                float num2 = math.distancesq(node2.m_Position, curve.m_Bezier.d);
+                Entity entity = ((num <= num2) ? componentData.m_Start : componentData.m_End);
+                if (!m_SubObjects.TryGetBuffer(entity, out var bufferData))
+                {
+                    return false;
+                }
+                return FindMoveableBridgeData(bufferData, out moveableBridgeData);
+            }
+
+            private bool FindMoveableBridgeData(DynamicBuffer<Game.Objects.SubObject> subObjects, out MoveableBridgeData moveableBridgeData)
+            {
+                for (int i = 0; i < subObjects.Length; i++)
+                {
+                    Entity subObject = subObjects[i].m_SubObject;
+                    if (m_PointOfInterestData.HasComponent(subObject))
+                    {
+                        PrefabRef prefabRef = m_PrefabRefData[subObject];
+                        if (m_PrefabMoveableBridgeData.TryGetComponent(prefabRef.m_Prefab, out moveableBridgeData))
+                        {
+                            return true;
+                        }
+                    }
+                }
+                moveableBridgeData = default;
+                return false;
+            }
+
+            private void ProcessMoveableBridgeLanes(
+                Entity entity,
+                NativeList<LaneGroup> vehicleLanes,
+                NativeList<LaneGroup> pedestrianLanes,
+                NativeList<LaneGroup> groups,
+                DynamicBuffer<SubLane> subLanes,
+                MoveableBridgeData moveableBridgeData,
+                bool isSubNode,
+                ref NativeHashMap<PathNode, int> groupIndexMap,
+                out int groupCount
+            )
+            {
+                if (groupIndexMap.IsCreated)
+                {
+                    groupIndexMap.Clear();
+                }
+                else
+                {
+                    groupIndexMap = new NativeHashMap<PathNode, int>(32, Allocator.Temp);
+                }
+                PrefabRef prefabRef = m_PrefabRefData[entity];
+                bool2 x = moveableBridgeData.m_LiftOffsets.z != moveableBridgeData.m_LiftOffsets.xy;
+                groupCount = math.select(2, 3, math.all(x));
+                int trueValue = math.select(math.select(0, 1, x.x), 2, math.all(x));
+                EdgeIterator edgeIterator = new EdgeIterator(Entity.Null, entity, m_ConnectedEdges, m_EdgeData, m_TempData, m_HiddenData);
+                EdgeIteratorValue value;
+                while (edgeIterator.GetNext(out value))
+                {
+                    if (m_SubLanes.TryGetBuffer(value.m_Edge, out var bufferData))
+                    {
+                        int falseValue = math.select(1, 0, m_PrefabRefData[value.m_Edge].m_Prefab == prefabRef.m_Prefab);
+                        falseValue = math.select(falseValue, trueValue, isSubNode);
+                        for (int i = 0; i < bufferData.Length; i++)
+                        {
+                            Lane lane = m_LaneData[bufferData[i].m_SubLane];
+                            groupIndexMap.TryAdd(lane.m_StartNode, falseValue);
+                            groupIndexMap.TryAdd(lane.m_EndNode, falseValue);
+                        }
+                    }
+                }
+                for (int j = 0; j < vehicleLanes.Length; j++)
+                {
+                    LaneGroup value2 = vehicleLanes[j];
+                    if (!groupIndexMap.TryGetValue(m_LaneData[subLanes[value2.m_LaneRange.x].m_SubLane].m_StartNode, out value2.m_GroupIndex))
+                    {
+                        value2.m_GroupIndex = groupCount;
+                    }
+                    value2.m_GroupMask = (ushort)(1 << (value2.m_GroupIndex & 0xF));
+                    groups.Add(in value2);
+                }
+                for (int k = 0; k < pedestrianLanes.Length; k++)
+                {
+                    LaneGroup value3 = pedestrianLanes[k];
+                    if (value3.m_IsWaterway)
+                    {
+                        value3.m_GroupMask = (ushort)(~(-1 << groupCount));
+                    }
+                    else
+                    {
+                        if (!groupIndexMap.TryGetValue(m_LaneData[subLanes[value3.m_LaneRange.x].m_SubLane].m_StartNode, out value3.m_GroupIndex))
+                        {
+                            value3.m_GroupIndex = groupCount;
+                        }
+                        value3.m_GroupMask = (ushort)(1 << (value3.m_GroupIndex & 0xF));
+                    }
+                    groups.Add(in value3);
+                }
+            }
+
+            private void FillLaneBuffers(DynamicBuffer<SubLane> subLanes, NativeList<LaneGroup> vehicleLanes, NativeList<LaneGroup> pedestrianLanes)
+            {
+                for (int i = 0; i < subLanes.Length; i++)
+                {
+                    Entity subLane = subLanes[i].m_SubLane;
+                    if (!m_LaneSignalData.HasComponent(subLane) || m_SecondaryLaneData.HasComponent(subLane))
+                    {
+                        continue;
+                    }
+                    MasterLane componentData2;
+                    if (m_PedestrianLaneData.TryGetComponent(subLane, out var componentData))
+                    {
+                        Curve curve = m_CurveData[subLane];
+                        LaneGroup value = new LaneGroup
+                        {
+                            m_StartDirection = math.normalizesafe(MathUtils.StartTangent(curve.m_Bezier).xz),
+                            m_EndDirection = math.normalizesafe(-MathUtils.EndTangent(curve.m_Bezier).xz),
+                            m_LaneRange = new int2(i, i),
+                            m_IsUnsafe = ((componentData.m_Flags & PedestrianLaneFlags.Unsafe) != 0),
+                            m_IsWaterway = ((componentData.m_Flags & PedestrianLaneFlags.OnWater) != 0),
+                            m_IsPedestrian = true,
+                        };
+                        pedestrianLanes.Add(in value);
+                    }
+                    else if (m_MasterLaneData.TryGetComponent(subLane, out componentData2))
+                    {
+                        Curve curve2 = m_CurveData[subLane];
+                        PrefabRef prefabRef = m_PrefabRefData[subLane];
+                        LaneGroup value2 = new LaneGroup
+                        {
+                            m_StartDirection = math.normalizesafe(MathUtils.StartTangent(curve2.m_Bezier).xz),
+                            m_EndDirection = math.normalizesafe(-MathUtils.EndTangent(curve2.m_Bezier).xz),
+                            m_LaneRange = new int2(componentData2.m_MinIndex - 1, componentData2.m_MaxIndex),
+                        };
+                        if (m_CarLaneData.TryGetComponent(subLane, out var componentData3))
+                        {
+                            value2.m_IsStraight =
+                                (
+                                    componentData3.m_Flags
+                                    & (
+                                        CarLaneFlags.UTurnLeft
+                                        | CarLaneFlags.TurnLeft
+                                        | CarLaneFlags.TurnRight
+                                        | CarLaneFlags.UTurnRight
+                                        | CarLaneFlags.GentleTurnLeft
+                                        | CarLaneFlags.GentleTurnRight
+                                    )
+                                ) == 0;
+                            value2.m_IsUnsafe = (componentData3.m_Flags & CarLaneFlags.Unsafe) != 0;
+                            if (m_PrefabCarLaneData.TryGetComponent(prefabRef.m_Prefab, out var componentData4))
+                            {
+                                value2.m_IsWaterway = (componentData4.m_RoadTypes & RoadTypes.Watercraft) != 0;
+                            }
+                        }
+                        else
+                        {
+                            value2.m_IsStraight = true;
+                        }
+                        vehicleLanes.Add(in value2);
+                    }
+                    else
+                    {
+                        if (m_SlaveLaneData.HasComponent(subLane))
+                        {
+                            continue;
+                        }
+                        Curve curve3 = m_CurveData[subLane];
+                        PrefabRef prefabRef2 = m_PrefabRefData[subLane];
+                        LaneGroup value3 = new LaneGroup
+                        {
+                            m_StartDirection = math.normalizesafe(MathUtils.StartTangent(curve3.m_Bezier).xz),
+                            m_EndDirection = math.normalizesafe(-MathUtils.EndTangent(curve3.m_Bezier).xz),
+                            m_LaneRange = new int2(i, i),
+                        };
+                        if (m_CarLaneData.TryGetComponent(subLane, out var componentData5))
+                        {
+                            value3.m_IsStraight =
+                                (
+                                    componentData5.m_Flags
+                                    & (
+                                        CarLaneFlags.UTurnLeft
+                                        | CarLaneFlags.TurnLeft
+                                        | CarLaneFlags.TurnRight
+                                        | CarLaneFlags.UTurnRight
+                                        | CarLaneFlags.GentleTurnLeft
+                                        | CarLaneFlags.GentleTurnRight
+                                    )
+                                ) == 0;
+                            value3.m_IsUnsafe = (componentData5.m_Flags & CarLaneFlags.Unsafe) != 0;
+                            if (m_PrefabCarLaneData.TryGetComponent(prefabRef2.m_Prefab, out var componentData6))
+                            {
+                                value3.m_IsWaterway = (componentData6.m_RoadTypes & RoadTypes.Watercraft) != 0;
+                            }
+                        }
+                        else
+                        {
+                            value3.m_IsStraight = true;
+                            value3.m_IsTrack = true;
+                        }
+                        vehicleLanes.Add(in value3);
+                    }
+                }
+            }
+
+            private void ProcessVehicleLaneGroups(NativeList<LaneGroup> vehicleLanes, NativeList<LaneGroup> groups, bool isLevelCrossing, out int groupCount)
+            {
+                groupCount = 0;
+                while (vehicleLanes.Length > 0)
+                {
+                    LaneGroup value = vehicleLanes[0];
+                    value.m_GroupIndex = groupCount++;
+                    groups.Add(in value);
+                    vehicleLanes.RemoveAtSwapBack(0);
+                    int num = 0;
+                    while (num < vehicleLanes.Length)
+                    {
+                        LaneGroup value2 = vehicleLanes[num];
+                        if ((!isLevelCrossing | (value.m_IsTrack == value2.m_IsTrack)) && math.dot(value.m_StartDirection, value2.m_StartDirection) > 0.999f)
+                        {
+                            value2.m_GroupIndex = value.m_GroupIndex;
+                            groups.Add(in value2);
+                            vehicleLanes.RemoveAtSwapBack(num);
+                        }
+                        else
+                        {
+                            num++;
+                        }
+                    }
+                }
+                int i = 0;
+                groupCount = 0;
+                while (i < groups.Length)
+                {
+                    LaneGroup laneGroup = groups[i++];
+                    groupCount = math.select(laneGroup.m_GroupIndex + 1, groupCount, laneGroup.m_IsCombined);
+                    float2 x = default;
+                    float2 x2 = default;
+                    float num2 = 1f;
+                    if (laneGroup.m_IsStraight && !laneGroup.m_IsCombined)
+                    {
+                        x = laneGroup.m_StartDirection;
+                        x2 = laneGroup.m_EndDirection;
+                        num2 = math.dot(laneGroup.m_StartDirection, laneGroup.m_EndDirection);
+                    }
+                    for (; i < groups.Length; i++)
+                    {
+                        LaneGroup laneGroup2 = groups[i];
+                        if (laneGroup2.m_GroupIndex != laneGroup.m_GroupIndex)
+                        {
+                            break;
+                        }
+                        if (laneGroup2.m_IsStraight && !laneGroup2.m_IsCombined)
+                        {
+                            float num3 = math.dot(laneGroup2.m_StartDirection, laneGroup2.m_EndDirection);
+                            if (num3 < num2)
+                            {
+                                x = laneGroup2.m_StartDirection;
+                                x2 = laneGroup2.m_EndDirection;
+                                num2 = num3;
+                            }
+                        }
+                    }
+                    if (num2 >= 0f)
+                    {
+                        continue;
+                    }
+                    int num4 = i;
+                    while (num4 < groups.Length)
+                    {
+                        int num5 = num4;
+                        int num6 = num4;
+                        LaneGroup laneGroup3 = groups[num4++];
+                        bool flag = false;
+                        if (!laneGroup3.m_IsCombined)
+                        {
+                            if (isLevelCrossing)
+                            {
+                                if (laneGroup.m_IsTrack == laneGroup3.m_IsTrack)
+                                {
+                                    flag = true;
+                                }
+                            }
+                            else if (laneGroup3.m_IsStraight && math.dot(x, laneGroup3.m_EndDirection) > 0.999f && math.dot(x2, laneGroup3.m_StartDirection) > 0.999f)
+                            {
+                                flag = true;
+                            }
+                        }
+                        while (num4 < groups.Length)
+                        {
+                            LaneGroup laneGroup4 = groups[num4];
+                            if (laneGroup4.m_GroupIndex != laneGroup3.m_GroupIndex)
+                            {
+                                break;
+                            }
+                            if (!laneGroup4.m_IsCombined)
+                            {
+                                if (isLevelCrossing)
+                                {
+                                    if (laneGroup.m_IsTrack == laneGroup4.m_IsTrack)
+                                    {
+                                        flag = true;
+                                    }
+                                }
+                                else if (laneGroup4.m_IsStraight && math.dot(x, laneGroup4.m_EndDirection) > 0.999f && math.dot(x2, laneGroup4.m_StartDirection) > 0.999f)
+                                {
+                                    flag = true;
+                                }
+                            }
+                            num6 = num4++;
+                        }
+                        if (!flag)
+                        {
+                            continue;
+                        }
+                        for (int j = num5; j <= num6; j++)
+                        {
+                            laneGroup3 = groups[j];
+                            laneGroup3.m_GroupIndex = laneGroup.m_GroupIndex;
+                            laneGroup3.m_IsCombined = true;
+                            groups[j] = laneGroup3;
+                        }
+                        for (int k = num6 + 1; k < groups.Length; k++)
+                        {
+                            laneGroup3 = groups[k];
+                            if (!laneGroup3.m_IsCombined)
+                            {
+                                laneGroup3.m_GroupIndex--;
+                                groups[k] = laneGroup3;
+                            }
+                        }
+                    }
+                }
+                for (int l = 0; l < groups.Length; l++)
+                {
+                    LaneGroup value3 = groups[l];
+                    value3.m_GroupMask = (ushort)(1 << (value3.m_GroupIndex & 0xF));
+                    groups[l] = value3;
+                }
+            }
+
+            private void ProcessPedestrianLaneGroups(
+                DynamicBuffer<SubLane> subLanes,
+                NativeList<LaneGroup> pedestrianLanes,
+                NativeList<LaneGroup> groups,
+                bool isLevelCrossing,
+                ref int groupCount
+            )
+            {
+                if (groupCount <= 1)
+                {
+                    int num = groupCount++;
+                    for (int i = 0; i < pedestrianLanes.Length; i++)
+                    {
+                        LaneGroup value = pedestrianLanes[i];
+                        value.m_GroupMask = (ushort)(1 << (num & 0xF));
+                        groups.Add(in value);
+                    }
+                    return;
+                }
+                int length = groups.Length;
+                int num2 = -1;
+                float4 x = default;
+                for (int j = 0; j < pedestrianLanes.Length; j++)
+                {
+                    LaneGroup value2 = pedestrianLanes[j];
+                    value2.m_GroupMask = (ushort)((1 << math.min(16, groupCount)) - 1);
+                    Entity subLane = subLanes[value2.m_LaneRange.x].m_SubLane;
+                    if (!value2.m_IsUnsafe && m_Overlaps.HasBuffer(subLane))
+                    {
+                        DynamicBuffer<LaneOverlap> dynamicBuffer = m_Overlaps[subLane];
+                        for (int k = 0; k < length; k++)
+                        {
+                            LaneGroup laneGroup = groups[k];
+                            bool flag;
+                            if (isLevelCrossing)
+                            {
+                                flag = !laneGroup.m_IsTrack;
+                            }
+                            else
+                            {
+                                flag = !laneGroup.m_IsStraight;
+                                if (flag)
+                                {
+                                    x.x = math.dot(value2.m_StartDirection, laneGroup.m_StartDirection);
+                                    x.y = math.dot(value2.m_StartDirection, laneGroup.m_EndDirection);
+                                    x.z = math.dot(value2.m_EndDirection, laneGroup.m_StartDirection);
+                                    x.w = math.dot(value2.m_EndDirection, laneGroup.m_EndDirection);
+                                    x = math.abs(x);
+                                    flag = x.x + x.z > x.y + x.w;
+                                }
+                            }
+                            bool flag2 = false;
+                            if (!flag)
+                            {
+                                for (int l = laneGroup.m_LaneRange.x; l <= laneGroup.m_LaneRange.y; l++)
+                                {
+                                    for (int m = 0; m < dynamicBuffer.Length; m++)
+                                    {
+                                        flag2 |= dynamicBuffer[m].m_Other == subLanes[l].m_SubLane;
+                                    }
+                                }
+                            }
+                            if (!flag & flag2)
+                            {
+                                value2.m_GroupMask &= (ushort)(~laneGroup.m_GroupMask);
+                            }
+                        }
+                    }
+                    if (value2.m_GroupMask == 0)
+                    {
+                        if (num2 == -1)
+                        {
+                            num2 = groupCount++;
+                        }
+                        value2.m_GroupMask = (ushort)(1 << (num2 & 0xF));
+                    }
+                    groups.Add(in value2);
+                }
+            }
+
+            private void InitializeTrafficLights(
+                DynamicBuffer<SubLane> subLanes,
+                NativeList<LaneGroup> groups,
+                int groupCount,
+                bool isLevelCrossing,
+                bool isMoveableBridge,
+                ref TrafficLights trafficLights
+            )
+            {
+                trafficLights.m_SignalGroupCount = (byte)math.min(16, groupCount);
+                if (trafficLights.m_CurrentSignalGroup > trafficLights.m_SignalGroupCount || trafficLights.m_NextSignalGroup > trafficLights.m_SignalGroupCount)
+                {
+                    trafficLights.m_CurrentSignalGroup = 0;
+                    trafficLights.m_NextSignalGroup = 0;
+                    trafficLights.m_Timer = 0;
+                    trafficLights.m_State = TrafficLightState.None;
+                }
+                for (int i = 0; i < groups.Length; i++)
+                {
+                    LaneGroup laneGroup = groups[i];
+                    sbyte b = (sbyte)math.select(0, -1, isLevelCrossing & ((laneGroup.m_IsTrack & !isMoveableBridge) | (laneGroup.m_IsWaterway & !laneGroup.m_IsPedestrian)));
+                    for (int j = laneGroup.m_LaneRange.x; j <= laneGroup.m_LaneRange.y; j++)
+                    {
+                        Entity subLane = subLanes[j].m_SubLane;
+                        LaneSignal laneSignal = m_LaneSignalData[subLane];
+                        laneSignal.m_GroupMask = laneGroup.m_GroupMask;
+                        laneSignal.m_Default = b;
+                        if (!isLevelCrossing && m_CarLaneData.HasComponent(subLane))
+                        {
+                            laneSignal.m_Flags |= LaneSignalFlags.CanExtend;
+                        }
+                        if (isMoveableBridge)
+                        {
+                            laneSignal.m_Flags |= LaneSignalFlags.Physical;
+                        }
+
+                        TrafficLightSystem.UpdateLaneSignal(trafficLights, ref laneSignal);
+                        m_LaneSignalData[subLane] = laneSignal;
+                    }
+                }
+            }
+
+            void IJobChunk.Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
+            {
+                Execute(in chunk, unfilteredChunkIndex, useEnabledMask, in chunkEnabledMask);
+            }
+        }
+
+        private JobHandle ScheduleInitializeTrafficLightsJob(in JobHandle dependsOn)
+        {
+            JobHandle deps = dependsOn;
+            deps = new InitializeTrafficLightsJob
+            {
+                m_EntityType = SystemAPI.GetEntityTypeHandle(),
+                m_OwnerType = SystemAPI.GetComponentTypeHandle<Owner>(isReadOnly: true),
+                m_SubLaneType = SystemAPI.GetBufferTypeHandle<SubLane>(isReadOnly: true),
+                m_SubObjectType = SystemAPI.GetBufferTypeHandle<Game.Objects.SubObject>(isReadOnly: true),
+                m_TrafficLightsType = SystemAPI.GetComponentTypeHandle<TrafficLights>(isReadOnly: false),
+                m_MasterLaneData = SystemAPI.GetComponentLookup<MasterLane>(isReadOnly: true),
+                m_SlaveLaneData = SystemAPI.GetComponentLookup<SlaveLane>(isReadOnly: true),
+                m_CarLaneData = SystemAPI.GetComponentLookup<CarLane>(isReadOnly: true),
+                m_PedestrianLaneData = SystemAPI.GetComponentLookup<PedestrianLane>(isReadOnly: true),
+                m_SecondaryLaneData = SystemAPI.GetComponentLookup<SecondaryLane>(isReadOnly: true),
+                m_CurveData = SystemAPI.GetComponentLookup<Curve>(isReadOnly: true),
+                m_EdgeData = SystemAPI.GetComponentLookup<Edge>(isReadOnly: true),
+                m_NodeData = SystemAPI.GetComponentLookup<Node>(isReadOnly: true),
+                m_LaneData = SystemAPI.GetComponentLookup<Lane>(isReadOnly: true),
+                m_PointOfInterestData = SystemAPI.GetComponentLookup<PointOfInterest>(isReadOnly: true),
+                m_TempData = SystemAPI.GetComponentLookup<Temp>(isReadOnly: true),
+                m_HiddenData = SystemAPI.GetComponentLookup<Hidden>(isReadOnly: true),
+                m_PrefabRefData = SystemAPI.GetComponentLookup<PrefabRef>(isReadOnly: true),
+                m_PrefabCarLaneData = SystemAPI.GetComponentLookup<CarLaneData>(isReadOnly: true),
+                m_PrefabMoveableBridgeData = SystemAPI.GetComponentLookup<MoveableBridgeData>(isReadOnly: true),
+                m_SubLanes = SystemAPI.GetBufferLookup<SubLane>(isReadOnly: true),
+                m_Overlaps = SystemAPI.GetBufferLookup<LaneOverlap>(isReadOnly: true),
+                m_ConnectedEdges = SystemAPI.GetBufferLookup<ConnectedEdge>(isReadOnly: true),
+                m_SubObjects = SystemAPI.GetBufferLookup<Game.Objects.SubObject>(isReadOnly: true),
+                m_LaneSignalData = SystemAPI.GetComponentLookup<LaneSignal>(isReadOnly: false),
+                m_Settings = new TrafficManager.Settings.Values(Mod.s_Settings),
+                m_LeftHandTraffic = m_CityConfigurationSystem.leftHandTraffic,
+                m_TrafficLightMemberType = SystemAPI.GetComponentTypeHandle<TrafficLightMember>(isReadOnly: true),
+                m_ConnectedEdgeType = SystemAPI.GetBufferTypeHandle<ConnectedEdge>(isReadOnly: true),
+                m_NodeEdgeGroupMasksType = SystemAPI.GetBufferTypeHandle<NodeEdgeGroupMasks>(isReadOnly: true),
+                m_NodeSubLaneGroupMasksType = SystemAPI.GetBufferTypeHandle<NodeSubLaneGroupMasks>(isReadOnly: true),
+                m_TrackLaneLookup = SystemAPI.GetComponentLookup<TrackLane>(isReadOnly: true),
+                m_TrainTrackLookup = SystemAPI.GetComponentLookup<TrainTrack>(isReadOnly: true),
+                m_EdgeGeometryLookup = SystemAPI.GetComponentLookup<EdgeGeometry>(isReadOnly: true),
+                m_LaneOverlapLookup = SystemAPI.GetBufferLookup<LaneOverlap>(isReadOnly: true),
+                m_CustomPhaseLookup = SystemAPI.GetBufferLookup<CustomPhase>(isReadOnly: true),
+            }.ScheduleParallel(m_TrafficLightsQuery, JobHandle.CombineDependencies(deps, Dependency));
+            return deps;
+        }
+    }
+}

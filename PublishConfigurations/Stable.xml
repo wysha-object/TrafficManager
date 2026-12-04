@@ -1,21 +1,21 @@
 <Publish>
-    <!--Id must be set in order to update existed mod. it is not required for
+  <!--Id must be set in order to update existed mod. it is not required for
     publishing mod for the first time-->
-    <ModId Value="" />
+  <ModId Value="" />
 
-    <!--Name
+  <!--Name
     of the mod to display to players-->
-    <DisplayName Value="Traffic Manager" />
+  <DisplayName Value="Traffic Manager" />
 
-    <!--Short
+  <!--Short
     description of the mod-->
-    <ShortDescription Value="" />
+  <ShortDescription Value="" />
 
-    <!--Long
+  <!--Long
     description of the mod. Single line or multi line. Supports minimal markdown subset-->
-    <!--LongDescription
+  <!--LongDescription
     Value="This is a long description" /-->
-    <LongDescription>
+  <LongDescription>
 
 # Road Rule
 
@@ -83,11 +83,11 @@ anything else that can help clarify your request.
 
 ## Credits
 
+* **krzychu124**: Provided guidance.
+
 * **Contributors to slyh/Cities2-TrafficLightsEnhancement**: 
     * **slyh**: Did most of the work.
     * **Other contributors to slyh/Cities2-TrafficLightsEnhancement**: See [slyh/Cities2-TrafficLightsEnhancement](https://github.com/slyh/Cities2-TrafficLightsEnhancement) for the full list of contributors.
-
-* **krzychu124**: Provided guidance.
 
 * **River-Mochi**: Referenced [River-Mochi/CS2-AllSpeedLimits](https://github.com/River-Mochi/CS2-AllSpeedLimits)'s method for converting Game lane speed units to km/h.
 
@@ -96,43 +96,42 @@ anything else that can help clarify your request.
 
     </LongDescription>
 
-    <!--Thumbnail-->
-    <Thumbnail Value="Properties/StableThumbnail.png" />
+  <!--Thumbnail-->
+  <Thumbnail Value="Properties/StableThumbnail.png" />
 
-    <!--Screenshot,
+  <!--Screenshot,
     can be set multiple times-->
-    <Screenshot Value="Properties/Screenshots/Screenshot1.jpg" />
+  <Screenshot Value="Properties/Screenshots/Screenshot1.jpg" />
 
-    <!--Tag,
+  <!--Tag,
     can be set multiple times-->
-    <Tag Value="" />
+  <Tag Value="" />
 
-    <!--Link
+  <!--Link
     to the forum post where the mod can be discussed-->
-    <ForumLink Value="" />
+  <ForumLink Value="" />
 
-    <!--Version
+  <!--Version
     of the mod-->
-    <ModVersion Value="" />
+  <ModVersion Value="" />
 
-    <!--Recommended
+  <!--Recommended
     version of the base game to use the mod-->
-    <GameVersion Value="1.*" />
+  <GameVersion Value="1.*" />
 
-    <!--Dependency
+  <!--Dependency
     for the mod, can be set multiple times-->
-    <Dependency Id="75426" DisplayName="I18n EveryWhere" />
+  <Dependency Id="75426" DisplayName="I18n EveryWhere" />
 
-    <!--Change
+  <!--Change
     log for new version. Single line or multi line. Supports minimal markdown subset-->
-    <ChangeLog>
-    </ChangeLog>
+  <ChangeLog></ChangeLog>
 
-    <!--External
+  <!--External
     link. supported types are discord, github, youtube, twitch, x, paypal, patreon-->
-    <ExternalLink Type="discord" Url="https://discord.gg/jhwjtNHukX" />
-    <ExternalLink Type="github" Url="https://github.com/wysha-object/TrafficManager" />
-    <ExternalLink Type="youtube" Url="https://www.youtube.com/@StarsSail" />
-    <ExternalLink Type="paypal" Url="https://paypal.me/SSObject" />
-    <ExternalLink Type="crowdin" Url="https://crowdin.com/project/trafficmanager" />
+  <ExternalLink Type="discord" Url="https://discord.gg/jhwjtNHukX" />
+  <ExternalLink Type="github" Url="https://github.com/wysha-object/TrafficManager" />
+  <ExternalLink Type="youtube" Url="https://www.youtube.com/@StarsSail" />
+  <ExternalLink Type="paypal" Url="https://paypal.me/SSObject" />
+  <ExternalLink Type="crowdin" Url="https://crowdin.com/project/trafficmanager" />
 </Publish>

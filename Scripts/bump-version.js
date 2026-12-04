@@ -5,7 +5,7 @@ const CHANGELOG_PATH = './changelog.md'
 
 console.log('Starting bump-version script')
 
-let modConfiguration = JSON.parse(
+const modConfiguration = JSON.parse(
   fs.readFileSync(MOD_CONFIGURATION_PATH, 'utf-8'),
 )
 

@@ -25,10 +25,10 @@ if (args[0] !== 'STABLE' && args[0] !== 'BETA') {
   process.exit(1)
 }
 
-let modConfiguration = fs.readFileSync(MOD_CONFIGURATION_PATH, 'utf-8')
+const modConfiguration = fs.readFileSync(MOD_CONFIGURATION_PATH, 'utf-8')
 const parsedModConfiguration = JSON.parse(modConfiguration)
 
-let changelog = fs.readFileSync(CHANGELOG_PATH, 'utf-8')
+const changelog = fs.readFileSync(CHANGELOG_PATH, 'utf-8')
 
 let publishConfiguration =
   args[0] === 'STABLE'
@@ -63,8 +63,8 @@ const releaseVersion =
   parsedPublishConfiguration['Publish']['ModVersion']['@_Value']
 
 publishConfiguration = new XMLBuilder({
-  ignoreAttributes: false,
   format: true,
+  ignoreAttributes: false,
 }).build(parsedPublishConfiguration)
 
 console.log(`Release Version: ${releaseVersion}`)

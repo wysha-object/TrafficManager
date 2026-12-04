@@ -1,34 +1,49 @@
 using Colossal.IO.AssetDatabase;
 using Game.Modding;
+using Game.SceneFlow;
 using Game.Settings;
 
 namespace TrafficManager
 {
-    public class Settings : ModSetting
+    [FileLocation($"ModsSettings/{nameof(TrafficManager)}/{nameof(TrafficManager)}")]
+    [SettingsUITabOrder(GENERAL_TAB, TRAFFICLIGHT_TAB, ADVANCED_TAB)]
+    [SettingsUIGroupOrder(
+        GENERAL_TAB_VERSION_GROUP,
+        TRAFFICLIGHT_DEFAULTSETUP_GROUP,
+        TRAFFICLIGHT_DEFAULTOPTIONS_GROUP,
+        TRAFFICLIGHT_DEFAULTPHASE_GROUP,
+        TRAFFICLIGHT_OPERATION_GROUP,
+        ADVANCED_SYSTEMS_GROUP
+    )]
+    [SettingsUIShowGroupName]
+    public partial class Settings : ModSetting
     {
-        public const string kTabGeneral = "TabGeneral";
-        public const string kGroupVersion = "GroupVersion";
-
-        [SettingsUISection(kTabGeneral, kGroupVersion)]
-        public string ReleaseChannel => Mod.s_ReleaseChannel;
-
-        [SettingsUISection(kTabGeneral, kGroupVersion)]
-        public string Version => Mod.s_InformationalVersion;
+        public partial struct Values(Settings settings) { }
 
         public Settings(IMod mod)
             : base(mod)
         {
-            onSettingsApplied += (Setting setting) =>
-            {
-                Normalize();
-                RegisterInOptionsUI();
-                RegisterKeyBindings();
-            };
             SetDefaults();
         }
 
-        public void Normalize() { }
+        public bool IsNotInGame()
+        {
+            return GameManager.instance.gameMode != Game.GameMode.Game;
+        }
 
-        public override void SetDefaults() { }
+        private void Normalize() { }
+
+        public override void Apply()
+        {
+            base.Apply();
+            Normalize();
+            RegisterInOptionsUI();
+            RegisterKeyBindings();
+        }
+
+        public override void SetDefaults()
+        {
+            DefaultCustomPhaseTemplate = Models.CustomPhaseTemplate.Default;
+        }
     }
 }

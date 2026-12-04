@@ -226,10 +226,7 @@ namespace TrafficManager.Systems.Validation
                         {
                             edgeSet.Add(sourceEdge);
                             subLaneMap.Add(sourceSubLane, sourceEdge);
-                            if (!m_LaneSignalLookup.HasComponent(kvp.Key))
-                            {
-                                m_CommandBuffer.AddComponent<LaneSignal>(unfilteredChunkIndex, kvp.Key);
-                            }
+                            m_CommandBuffer.AddComponent<LaneSignal>(unfilteredChunkIndex, kvp.Key);
                         }
                     }
                 }

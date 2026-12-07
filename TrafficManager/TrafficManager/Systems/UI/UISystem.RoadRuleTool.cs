@@ -185,9 +185,9 @@ namespace TrafficManager.Systems.UI
                         {
                             current.ReadFrom(laneRules);
                         }
-                        else if (EntityManager.TryGetComponent<CarLane>(item.subLane, out var carLane))
+                        else
                         {
-                            current.ReadFrom(carLane);
+                            current.ReadFrom(m_RoadRuleToolSystem.ChoosedEdgeCompositionInfo.Value);
                         }
                         if (initialized)
                         {
@@ -307,7 +307,7 @@ namespace TrafficManager.Systems.UI
                 {
                     EntityManager.TryGetComponent<LaneRules>(entity, out var laneRules);
                     lane.ApplyTo(ref laneRules);
-                    if (laneRules.Equals(new LaneRules()))
+                    if (laneRules.Equals(new LaneRules { m_SpeedLimit = m_RoadRuleToolSystem.ChoosedEdgeCompositionInfo.Value.m_DefaultSpeedLimit }))
                     {
                         EntityManager.RemoveComponent<LaneRules>(entity);
                     }

@@ -90,9 +90,9 @@ namespace TrafficManager.Models.UI
                 speedLimit.ReadFrom(laneRules.m_SpeedLimit, (ref value, source) => value = source * 1.8f);
             }
 
-            public void ReadFrom(CarLane carLane)
+            public void ReadFrom(EdgeUtils.EdgeCompositionInfo edgeCompositionInfo)
             {
-                speedLimit.ReadFrom(carLane.m_SpeedLimit, (ref value, source) => value = source * 1.8f);
+                speedLimit.ReadFrom(edgeCompositionInfo.m_DefaultSpeedLimit, (ref value, source) => value = source * 1.8f);
             }
 
             public void ApplyTo(ref LaneRules laneRules)

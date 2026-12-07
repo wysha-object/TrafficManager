@@ -206,12 +206,15 @@ namespace TrafficManager.Systems.Tool
             secondaryApplyAction.shouldBeEnabled = false;
             cancelAction.shouldBeEnabled = false;
             m_Draging = false;
-            m_SignsRenderSystem.Batches.Clear();
-            m_Chunks.Clear();
+            m_SignsRenderSystem.ClearBuffer(SystemHandle);
             m_DragPath.Clear();
             ChoosedEdgeCompositionInfo = null;
             SelectedLaneIndices.Clear();
             ChoosedEdgeList.Clear();
+            m_UISystem.GetRoadRuleToolEdgesBinding.Update();
+            m_UISystem.GetRoadRuleToolLanesBinding.Update();
+            m_UISystem.GetRoadRuleToolMasterLanesBinding.Update();
+            m_UISystem.GetRoadRuleToolSlaveLanesBinding.Update();
             DrawHighlightedEdges();
         }
 
@@ -269,6 +272,7 @@ namespace TrafficManager.Systems.Tool
 
         protected override JobHandle OnUpdate(JobHandle inputDeps)
         {
+            JobHandle deps = inputDeps;
             requireUnderground = m_Underground;
 
             applyAction.shouldBeEnabled = true;
@@ -296,6 +300,10 @@ namespace TrafficManager.Systems.Tool
                             }
                         }
                     }
+                    m_UISystem.GetRoadRuleToolEdgesBinding.Update();
+                    m_UISystem.GetRoadRuleToolLanesBinding.Update();
+                    m_UISystem.GetRoadRuleToolMasterLanesBinding.Update();
+                    m_UISystem.GetRoadRuleToolSlaveLanesBinding.Update();
                 }
             }
             else
@@ -337,9 +345,16 @@ namespace TrafficManager.Systems.Tool
 
             UpdateTooltips(entity);
             DrawHighlightedEdges();
-            DrawRuleSigns();
-            DrawSelectedLanes();
-            return inputDeps;
+            JobHandle drawRuleSignDeps = ScheduleDrawRuleSignJob(new JobHandle());
+            JobHandle overlayBufferDeps = new JobHandle();
+            if (ChoosedEdgeList.Count > 0 && (ChoosedEdgeCompositionInfo is EdgeUtils.EdgeCompositionInfo edgeCompositionInfo))
+            {
+                var overlayBuffer = m_OverlayRenderSystem.GetBuffer(out overlayBufferDeps);
+                overlayBufferDeps = ScheduleDrawSelectedLaneJob(overlayBufferDeps, ChoosedEdgeList, edgeCompositionInfo, SelectedLaneIndices, overlayBuffer);
+                m_OverlayRenderSystem.AddBufferWriter(overlayBufferDeps);
+            }
+            deps = JobHandle.CombineDependencies(deps, drawRuleSignDeps, overlayBufferDeps);
+            return deps;
         }
 
         protected override void OnCreate()

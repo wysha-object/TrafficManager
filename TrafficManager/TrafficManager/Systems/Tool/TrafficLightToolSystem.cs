@@ -286,6 +286,7 @@ namespace TrafficManager.Systems.Tool
 
         protected override JobHandle OnUpdate(JobHandle inputDeps)
         {
+            JobHandle deps = inputDeps;
             requireUnderground = m_Underground;
 
             applyAction.shouldBeEnabled = State != ToolState.Editing;
@@ -342,7 +343,7 @@ namespace TrafficManager.Systems.Tool
             DrawGizmo();
             DrawNames();
             UpdateTooltips(entity);
-            return inputDeps;
+            return deps;
         }
 
         protected override void OnCreate()

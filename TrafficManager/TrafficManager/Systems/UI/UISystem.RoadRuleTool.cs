@@ -26,13 +26,13 @@ namespace TrafficManager.Systems.UI
 
         private ReprocessMarkSystem m_ReprocessMarkSystem;
 
-        private GetterValueBinding<List<UITypes.RoadRuleEdge>> GetRoadRuleToolEdgesBinding { get; set; }
+        public GetterValueBinding<List<UITypes.RoadRuleEdge>> GetRoadRuleToolEdgesBinding { get; set; }
 
-        private GetterValueBinding<List<UITypes.RoadRuleLane>> GetRoadRuleToolLanesBinding { get; set; }
+        public GetterValueBinding<List<UITypes.RoadRuleLane>> GetRoadRuleToolLanesBinding { get; set; }
 
-        private GetterValueBinding<List<UITypes.RoadRuleMasterLane>> GetRoadRuleToolMasterLanesBinding { get; set; }
+        public GetterValueBinding<List<UITypes.RoadRuleMasterLane>> GetRoadRuleToolMasterLanesBinding { get; set; }
 
-        private GetterValueBinding<List<UITypes.RoadRuleSlaveLane>> GetRoadRuleToolSlaveLanesBinding { get; set; }
+        public GetterValueBinding<List<UITypes.RoadRuleSlaveLane>> GetRoadRuleToolSlaveLanesBinding { get; set; }
 
         private GetterValueBinding<List<int>> GetRoadRuleToolSelectedLanesBinding { get; set; }
 
@@ -71,16 +71,6 @@ namespace TrafficManager.Systems.UI
             if (m_RoadRuleToolSystem.State is RoadRuleToolSystem.ToolState.EditLane or RoadRuleToolSystem.ToolState.EditLaneGroup)
             {
                 GetRoadRuleToolSelectedLanesBinding.Update();
-                GetRoadRuleToolEdgesBinding.Update();
-                GetRoadRuleToolLanesBinding.Update();
-            }
-            if (m_RoadRuleToolSystem.State is RoadRuleToolSystem.ToolState.EditLane)
-            {
-                GetRoadRuleToolSlaveLanesBinding.Update();
-            }
-            if (m_RoadRuleToolSystem.State is RoadRuleToolSystem.ToolState.EditLaneGroup)
-            {
-                GetRoadRuleToolMasterLanesBinding.Update();
             }
         }
 
@@ -302,7 +292,6 @@ namespace TrafficManager.Systems.UI
         {
             m_RoadRuleToolSystem.ChoosedEdgeList.Clear();
             m_RoadRuleToolSystem.SelectedLaneIndices.Clear();
-            GetRoadRuleToolSelectedLanesBinding.Update();
             GetRoadRuleToolEdgesBinding.Update();
             GetRoadRuleToolLanesBinding.Update();
             GetRoadRuleToolMasterLanesBinding.Update();

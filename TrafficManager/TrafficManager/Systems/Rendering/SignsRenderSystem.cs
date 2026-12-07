@@ -2,16 +2,17 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Game;
+using Game.Notifications;
+using Game.Prefabs;
 using Game.Rendering;
 using Unity.Collections;
+using Unity.Collections.LowLevel.Unsafe;
 using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
 using Unity.Profiling;
 using UnityEngine;
 using UnityEngine.Rendering;
-using UnityEngine.Rendering.HighDefinition;
-using HDMaterial = UnityEngine.Rendering.HighDefinition.HDMaterial;
 using Object = UnityEngine.Object;
 
 namespace TrafficManager.Systems.Rendering
@@ -161,32 +162,47 @@ namespace TrafficManager.Systems.Rendering
 
         private const float SignHeight = 3f;
         private const float RowStep = 3.5f;
+        private const int TextureSize = 128;
+        private static readonly int s_InstanceBufferId = Shader.PropertyToID("instanceBuffer");
         private static readonly ProfilerMarker s_WaitForSignJobs = new("TrafficManager.Signs.WaitForJobs");
         private static readonly ProfilerMarker s_ReadSignBuffers = new("TrafficManager.Signs.ReadBuffers");
         private static readonly ProfilerMarker s_RenderSigns = new("TrafficManager.Signs.Render");
-        private static readonly ProfilerMarker s_UpdateSignMesh = new("TrafficManager.Signs.UpdateMesh");
         private RenderingSystem m_Rendering;
+        private PrefabSystem m_PrefabSystem;
+        private EntityQuery m_IconConfiguration;
         private readonly Dictionary<SystemHandle, BufferData> m_Buffers = new();
         private JobHandle m_BufferWriters;
         private bool m_HasBatches;
         private readonly Plane[] m_Planes = new Plane[6];
-        private Material[] m_Materials;
-        private Texture2D[] m_Textures;
-        private List<Vector3>[] m_Centers;
-        private Vector2[][] m_Contours;
-        private Mesh[] m_Meshes;
-        private int[] m_MeshSignCounts;
-        private int m_ForwardPass;
-        private CustomPassVolume m_Volume;
-        private readonly List<Vector3> m_ContourOffsets = new();
-        private readonly List<Vector3> m_Vertices = new();
-        private readonly List<Vector2> m_UVs = new();
-        private readonly List<int> m_Indices = new();
+        private Material m_Material;
+        private Texture2DArray m_Textures;
+        private Mesh m_Mesh;
+        private bool[] m_LoadedSigns;
+        private readonly List<NotificationIconBufferSystem.InstanceData> m_Instances = new();
+        private readonly Dictionary<Camera, CameraBuffer> m_CameraBuffers = new();
+        private readonly List<Camera> m_DestroyedCameras = new();
+
+        private sealed class CameraBuffer
+        {
+            public ComputeBuffer m_Instances;
+            public readonly ComputeBuffer m_Args = new(1, 5 * sizeof(uint), ComputeBufferType.DrawIndirect);
+            public readonly uint[] m_DrawArgs = { 6, 0, 0, 0, 0 };
+            public readonly MaterialPropertyBlock m_Properties = new();
+
+            public void Dispose()
+            {
+                m_Instances?.Release();
+                m_Args.Release();
+            }
+        }
 
         protected override void OnCreate()
         {
             base.OnCreate();
             m_Rendering = World.GetOrCreateSystemManaged<RenderingSystem>();
+            m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+            m_IconConfiguration = GetEntityQuery(ComponentType.ReadOnly<IconConfigurationData>());
+            RenderPipelineManager.beginContextRendering += Render;
         }
 
         // Each submission replaces the source's previous one. Write each index at most once
@@ -288,40 +304,25 @@ namespace TrafficManager.Systems.Rendering
             }
         }
 
-        [Serializable]
-        private sealed class SignsPass : CustomPass
-        {
-            [NonSerialized]
-            public SignsRenderSystem renderer;
-
-            protected override void Execute(CustomPassContext ctx) => renderer.Render(ctx);
-        }
-
         protected override void OnUpdate()
         {
             ReadBuffers();
-            if (m_Volume != null)
-                m_Volume.enabled = m_HasBatches && !m_Rendering.hideOverlay;
-            if (m_HasBatches && m_Materials == null)
+            if (m_HasBatches && m_Material == null && m_IconConfiguration.TryGetSingletonEntity<IconConfigurationData>(out var entity))
             {
-                var shader = Shader.Find("HDRP/Unlit");
-                if (shader == null || !shader.isSupported)
+                var prefab = m_PrefabSystem.GetPrefab<IconConfigurationPrefab>(entity);
+                if (prefab.m_Material == null || !prefab.m_Material.shader.isSupported || !SystemInfo.supportsInstancing || !SystemInfo.supports2DArrayTextures)
                 {
-                    Mod.s_Log.Error("Cannot render Road Rule signs: HDRP/Unlit is unavailable.");
+                    Mod.s_Log.Error("Cannot render Road Rule signs: the notification icon rendering path is unavailable.");
                     Enabled = false;
                     return;
                 }
                 var signs = (Sign[])Enum.GetValues(typeof(Sign));
-                m_Materials = new Material[signs.Length];
-                m_Textures = new Texture2D[signs.Length];
-                m_Meshes = new Mesh[signs.Length];
-                m_Centers = new List<Vector3>[signs.Length];
-                m_Contours = new Vector2[signs.Length][];
-                m_MeshSignCounts = new int[signs.Length];
+                m_Textures = new Texture2DArray(TextureSize, TextureSize, signs.Length, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+                m_LoadedSigns = new bool[signs.Length];
+                var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
                 foreach (var sign in signs)
                 {
                     int index = (int)sign;
-                    m_Centers[index] = new();
                     string resource = $"TrafficManager.Resources.Textures.Icons.{sign}.png";
                     using var stream = typeof(SignsRenderSystem).Assembly.GetManifestResourceStream(resource);
                     if (stream == null)
@@ -330,167 +331,56 @@ namespace TrafficManager.Systems.Rendering
                         continue;
                     }
                     using var bytes = new BinaryReader(stream);
-                    var texture = m_Textures[index] = new Texture2D(128, 128, TextureFormat.RGBA32, true) { name = sign.ToString(), wrapMode = TextureWrapMode.Clamp };
-                    if (!ImageConversion.LoadImage(texture, bytes.ReadBytes((int)stream.Length), false))
+                    if (!ImageConversion.LoadImage(texture, bytes.ReadBytes((int)stream.Length), false) || texture.width != TextureSize || texture.height != TextureSize)
                     {
                         Mod.s_Log.Error($"Invalid Road Rule sign texture: {resource}");
                         continue;
                     }
-                    // Only covered texels generate geometry, so transparent corners never write depth.
-                    var pixels = texture.GetPixels32();
-                    var strips = new List<RectInt>();
-                    for (int y = 0; y < texture.height; y++)
-                    for (int x = 0; x < texture.width; )
-                    {
-                        if (pixels[y * texture.width + x].a < 128)
-                        {
-                            x++;
-                            continue;
-                        }
-                        int start = x++;
-                        while (x < texture.width && pixels[y * texture.width + x].a >= 128)
-                            x++;
-                        int last = strips.Count - 1;
-                        if (last >= 0 && strips[last].xMin == start && strips[last].xMax == x && strips[last].yMax == y)
-                        {
-                            var strip = strips[last];
-                            strip.height++;
-                            strips[last] = strip;
-                        }
-                        else
-                            strips.Add(new RectInt(start, y, x - start, 1));
-                    }
-                    m_Contours[index] = CreateSignContour(texture.width, texture.height, strips);
-                    texture.Apply(false, true);
-                    var material = m_Materials[index] = new Material(shader) { name = sign.ToString() };
-                    material.SetTexture("_UnlitColorMap", texture);
-                    material.SetColor("_UnlitColor", Color.white);
-                    // The mesh already masks the background; covered pixels must replace both color and depth.
-                    HDMaterial.SetSurfaceType(material, transparent: false);
-                    // We draw ForwardOnly directly, without HDRP's opaque depth prepass.
-                    material.SetInt("_ZTestDepthEqualForOpaque", (int)CompareFunction.LessEqual);
-                    m_ForwardPass = material.FindPass("ForwardOnly");
-                    if (m_ForwardPass < 0)
-                    {
-                        Mod.s_Log.Error("Road Rule signs: HDRP/Unlit ForwardOnly pass is unavailable.");
-                        Enabled = false;
-                        return;
-                    }
+                    m_Textures.SetPixels32(texture.GetPixels32(), index);
+                    m_LoadedSigns[index] = true;
                 }
-                var owner = new GameObject("Road Rule signs");
-                Object.DontDestroyOnLoad(owner);
-                m_Volume = owner.AddComponent<CustomPassVolume>();
-                m_Volume.isGlobal = true;
-                m_Volume.injectionPoint = CustomPassInjectionPoint.AfterPostProcess;
-                // HDRP executes volumes in descending priority; run after OutlinesWorldUIPass.
-                m_Volume.priority = float.MinValue;
-                m_Volume.customPasses.Add(
-                    new SignsPass
-                    {
-                        name = owner.name,
-                        renderer = this,
-                        targetColorBuffer = CustomPass.TargetBuffer.Camera,
-                        // Only signs occlude each other. The scene depth predates post-processing.
-                        targetDepthBuffer = CustomPass.TargetBuffer.Custom,
-                        clearFlags = ClearFlag.Depth,
-                    }
-                );
+                Object.Destroy(texture);
+                m_Textures.Apply(true, true);
+                m_Material = new Material(prefab.m_Material) { name = "Road Rule signs", mainTexture = m_Textures };
+                m_Mesh = new Mesh
+                {
+                    name = "Road Rule sign quad",
+                    vertices = [new(-1f, -1f, 0f), new(-1f, 1f, 0f), new(1f, 1f, 0f), new(1f, -1f, 0f)],
+                    uv = [new(0f, 0f), new(0f, 1f), new(1f, 1f), new(1f, 0f)],
+                    triangles = [0, 1, 2, 2, 3, 0],
+                };
             }
         }
 
-        private static Vector2[] CreateSignContour(int width, int height, List<RectInt> strips)
+        private void Render(ScriptableRenderContext context, List<Camera> cameras)
         {
-            var contour = new Vector2[strips.Count * 4];
-            for (int i = 0; i < strips.Count; i++)
+            foreach (var camera in m_CameraBuffers.Keys)
+                if (camera == null)
+                    m_DestroyedCameras.Add(camera);
+            foreach (var camera in m_DestroyedCameras)
             {
-                var strip = strips[i];
-                int v = i * 4;
-                float uMin = (float)strip.xMin / width;
-                float uMax = (float)strip.xMax / width;
-                float vMin = (float)strip.yMin / height;
-                float vMax = (float)strip.yMax / height;
-                contour[v] = new Vector2(uMin, vMin);
-                contour[v + 1] = new Vector2(uMin, vMax);
-                contour[v + 2] = new Vector2(uMax, vMax);
-                contour[v + 3] = new Vector2(uMax, vMin);
+                m_CameraBuffers[camera].Dispose();
+                m_CameraBuffers.Remove(camera);
             }
-            return contour;
-        }
+            m_DestroyedCameras.Clear();
 
-        private void UpdateSignMesh(int index, List<Vector3> centers, Vector3 right, Vector3 up)
-        {
-            using var sample = s_UpdateSignMesh.Auto();
-            var mesh = m_Meshes[index];
-            if (mesh == null)
-            {
-                mesh = m_Meshes[index] = new Mesh { name = ((Sign)index).ToString(), indexFormat = IndexFormat.UInt32 };
-                mesh.MarkDynamic();
-            }
-            var contour = m_Contours[index];
-            m_ContourOffsets.Clear();
-            foreach (var uv in contour)
-            {
-                m_ContourOffsets.Add((uv.x - 0.5f) * right + (uv.y - 0.5f) * up);
-            }
-            m_Vertices.Clear();
-            var min = centers[0];
-            var max = min;
-            foreach (var center in centers)
-            {
-                min = Vector3.Min(min, center);
-                max = Vector3.Max(max, center);
-                foreach (var offset in m_ContourOffsets)
-                {
-                    m_Vertices.Add(center + offset);
-                }
-            }
-            bool topologyChanged = centers.Count != m_MeshSignCounts[index];
-            if (topologyChanged)
-                mesh.Clear();
-            mesh.SetVertices(m_Vertices, 0, m_Vertices.Count, MeshUpdateFlags.DontRecalculateBounds);
-            if (topologyChanged)
-            {
-                m_UVs.Clear();
-                m_Indices.Clear();
-                for (int i = 0; i < centers.Count; i++)
-                {
-                    m_UVs.AddRange(contour);
-                }
-                for (int v = 0; v < m_Vertices.Count; v += 4)
-                {
-                    m_Indices.Add(v);
-                    m_Indices.Add(v + 1);
-                    m_Indices.Add(v + 2);
-                    m_Indices.Add(v + 2);
-                    m_Indices.Add(v + 3);
-                    m_Indices.Add(v);
-                }
-                mesh.SetUVs(0, m_UVs);
-                mesh.SetTriangles(m_Indices, 0, calculateBounds: false);
-                m_MeshSignCounts[index] = centers.Count;
-            }
-            var extent = (new Vector3(Mathf.Abs(right.x), Mathf.Abs(right.y), Mathf.Abs(right.z)) + new Vector3(Mathf.Abs(up.x), Mathf.Abs(up.y), Mathf.Abs(up.z))) * 0.5f;
-            Bounds bounds = default;
-            bounds.SetMinMax(min - extent, max + extent);
-            mesh.bounds = bounds;
-        }
-
-        private void Render(CustomPassContext ctx)
-        {
-            if (!Enabled || m_Materials == null || !m_HasBatches || m_Rendering.hideOverlay)
+            if (!Enabled || m_Material == null || !m_HasBatches || m_Rendering.hideOverlay)
                 return;
-            var camera = ctx.hdCamera.camera;
-            if (camera.cameraType is not (CameraType.Game or CameraType.SceneView))
-                return;
+            foreach (var camera in cameras)
+                if (camera.cameraType is CameraType.Game or CameraType.SceneView)
+                    RenderSigns(camera);
+        }
+
+        private void RenderSigns(Camera camera)
+        {
             using var sample = s_RenderSigns.Auto();
             GeometryUtility.CalculateFrustumPlanes(camera, m_Planes);
             var transform = camera.transform;
-            var up = transform.up;
-            var step = up * RowStep;
-            var meshRight = transform.right * SignHeight;
-            var meshUp = up * SignHeight;
-            foreach (var centers in m_Centers)
-                centers.Clear();
+            float3 cameraPosition = transform.position;
+            float3 rowOffset = transform.up * RowStep;
+            float3 min = new(float.PositiveInfinity);
+            float3 max = new(float.NegativeInfinity);
+            m_Instances.Clear();
             foreach (var data in m_Buffers.Values)
             foreach (var batch in data.m_VisibleBatches)
             {
@@ -499,21 +389,56 @@ namespace TrafficManager.Systems.Rendering
                 if (!GeometryUtility.TestPlanesAABB(m_Planes, bounds))
                     continue;
                 foreach (var item in batch.m_Items)
-                    m_Centers[(int)item.m_Sign].Add((Vector3)item.m_Anchor + item.m_Row * step);
+                {
+                    int index = (int)item.m_Sign;
+                    if (!m_LoadedSigns[index])
+                        continue;
+                    float3 center = item.m_Anchor + item.m_Row * rowOffset;
+                    float distance = math.distance(center, cameraPosition);
+                    // Undo the native icon size curve to keep a fixed world-space sign size.
+                    float displaySize = (SignHeight * 0.5f) / IconClusterSystem.IconCluster.CalculateRadius(1f, math.max(distance, 0.001f));
+                    m_Instances.Add(
+                        new NotificationIconBufferSystem.InstanceData
+                        {
+                            m_Position = center,
+                            m_Params = new float4(displaySize, 0f, 1f, 1f),
+                            m_Icon = index,
+                            m_Distance = distance,
+                        }
+                    );
+                    min = math.min(min, center);
+                    max = math.max(max, center);
+                }
             }
-            for (int i = 0; i < m_Meshes.Length; i++)
+            int count = m_Instances.Count;
+            if (count == 0)
+                return;
+            m_Instances.Sort();
+
+            if (!m_CameraBuffers.TryGetValue(camera, out var buffer))
             {
-                var centers = m_Centers[i];
-                var material = m_Materials[i];
-                if (centers.Count == 0 || material == null)
-                    continue;
-                UpdateSignMesh(i, centers, meshRight, meshUp);
-                ctx.cmd.DrawMesh(m_Meshes[i], Matrix4x4.identity, material, 0, m_ForwardPass);
+                buffer = new CameraBuffer();
+                m_CameraBuffers.Add(camera, buffer);
             }
+            if (buffer.m_Instances == null || buffer.m_Instances.count < count)
+            {
+                buffer.m_Instances?.Release();
+                buffer.m_Instances = new ComputeBuffer(math.max(64, math.ceilpow2(count)), UnsafeUtility.SizeOf<NotificationIconBufferSystem.InstanceData>());
+                buffer.m_Properties.SetBuffer(s_InstanceBufferId, buffer.m_Instances);
+            }
+            buffer.m_Instances.SetData(m_Instances);
+            buffer.m_DrawArgs[1] = (uint)count;
+            buffer.m_Args.SetData(buffer.m_DrawArgs);
+
+            float extent = SignHeight * math.sqrt(0.5f);
+            Bounds drawBounds = default;
+            drawBounds.SetMinMax(min - extent, max + extent);
+            Graphics.DrawMeshInstancedIndirect(m_Mesh, 0, m_Material, drawBounds, buffer.m_Args, 0, buffer.m_Properties, ShadowCastingMode.Off, false, 0, camera);
         }
 
         protected override void OnDestroy()
         {
+            RenderPipelineManager.beginContextRendering -= Render;
             m_BufferWriters.Complete();
             foreach (var data in m_Buffers.Values)
             {
@@ -522,20 +447,12 @@ namespace TrafficManager.Systems.Rendering
                 data.m_CachedBatches.Dispose();
             }
             m_Buffers.Clear();
-            if (m_Volume != null)
-            {
-                m_Volume.enabled = false;
-                Object.Destroy(m_Volume.gameObject);
-            }
-            if (m_Materials != null)
-                foreach (var material in m_Materials)
-                    Object.Destroy(material);
-            if (m_Textures != null)
-                foreach (var texture in m_Textures)
-                    Object.Destroy(texture);
-            if (m_Meshes != null)
-                foreach (var mesh in m_Meshes)
-                    Object.Destroy(mesh);
+            foreach (var buffer in m_CameraBuffers.Values)
+                buffer.Dispose();
+            m_CameraBuffers.Clear();
+            Object.Destroy(m_Material);
+            Object.Destroy(m_Textures);
+            Object.Destroy(m_Mesh);
             base.OnDestroy();
         }
     }

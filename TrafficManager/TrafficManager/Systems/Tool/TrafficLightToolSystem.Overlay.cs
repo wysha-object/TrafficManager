@@ -2,7 +2,6 @@ using Colossal.Entities;
 using Colossal.Mathematics;
 using Game.Common;
 using Game.Net;
-using Game.Prefabs;
 using Game.Rendering;
 using Game.Tools;
 using TrafficManager.Components;
@@ -162,18 +161,11 @@ namespace TrafficManager.Systems.Tool
                             {
                                 continue;
                             }
-                            if (
-                                EntityManager.TryGetComponent<LaneSignal>(subLaneEntity, out var laneSignal)
-                                && EntityManager.TryGetComponent<Curve>(subLaneEntity, out var curve)
-                            )
+                            if (EntityManager.TryGetComponent<LaneSignal>(subLaneEntity, out var laneSignal) && EntityManager.TryGetComponent<Curve>(subLaneEntity, out var curve))
                             {
                                 if ((laneSignal.m_GroupMask & 1 << displayIndex) != 0)
                                 {
-                                    overlayBuffer.DrawCurve(
-                                        new Color(Color.green.r * 0.3f, Color.green.g * 0.3f, Color.green.b * 0.3f, Color.green.a * 0.5f),
-                                        curve.m_Bezier,
-                                        2f
-                                    );
+                                    overlayBuffer.DrawCurve(new Color(Color.green.r * 0.3f, Color.green.g * 0.3f, Color.green.b * 0.3f, Color.green.a * 0.5f), curve.m_Bezier, 2f);
                                 }
                             }
                         }
@@ -228,8 +220,9 @@ namespace TrafficManager.Systems.Tool
         private void DrawNames()
         {
             using var groups = SystemAPI.QueryBuilder().WithAll<TrafficLightGroup, TrafficLightMemberRef>().WithNone<Deleted, Temp>().Build().ToEntityArray(Allocator.Temp);
-            OverlayRenderSystem.Buffer overlayBuffer = default;
-            bool hasDrawnName = false;
+            OverlayRenderSystem.Buffer overlayBuffer = m_OverlayRenderSystem.GetBuffer(out JobHandle deps);
+            deps.Complete();
+            bool drewPlaceHolder = false;
             foreach (var group in groups)
             {
                 if (
@@ -257,13 +250,10 @@ namespace TrafficManager.Systems.Tool
                 }
 
                 float3 center = positionSum / count;
-                if (!hasDrawnName)
+                if (!drewPlaceHolder)
                 {
-                    overlayBuffer = m_OverlayRenderSystem.GetBuffer(out JobHandle deps);
-                    deps.Complete();
-                    // The overlay renderer skips text-only frames unless geometry is submitted.
                     overlayBuffer.DrawLine(Color.clear, new Line3.Segment(center, center + new float3(0.02f, 0f, 0f)), 0.001f);
-                    hasDrawnName = true;
+                    drewPlaceHolder = true;
                 }
                 overlayBuffer.DrawText(group, center, cameraFace: true);
             }

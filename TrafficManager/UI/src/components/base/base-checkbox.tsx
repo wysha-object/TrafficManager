@@ -9,13 +9,13 @@ export default function BaseCheckbox(props: BaseCheckboxProps) {
     <div
       {...props}
       style={{
-        height: '1em',
-        width: '1em',
-        margin: '0 0.5em 0 0',
+        height: '1.2em',
+        width: '1.2em',
+        margin: '0.2em',
         padding: '0.1em',
         borderRadius: '0.2em',
         borderStyle: 'solid',
-        borderWidth: '0.2em',
+        borderWidth: '0.1em',
         borderBottomColor: 'var(--textColorDimmer)',
         borderLeftColor: 'var(--textColorDimmer)',
         borderRightColor: 'var(--textColorDimmer)',

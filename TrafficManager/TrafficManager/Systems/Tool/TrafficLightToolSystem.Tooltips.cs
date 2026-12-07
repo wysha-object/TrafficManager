@@ -24,19 +24,19 @@ namespace TrafficManager.Systems.Tool
 
             m_ConfigureTooltip = new StringTooltip
             {
-                path = $"{nameof(TrafficManager)}.TrafficLight.Configure",
+                path = $"{nameof(TrafficManager)}.{nameof(TrafficLightToolSystem)}.Configure",
                 icon = "Media/Mouse/LMB.svg",
                 value = LocalizedString.Id("Shared.TrafficLightTool.Tooltips.Configure"),
             };
             m_CreateGroupTooltip = new StringTooltip
             {
-                path = $"{nameof(TrafficManager)}.TrafficLight.CreateGroup",
+                path = $"{nameof(TrafficManager)}.{nameof(TrafficLightToolSystem)}.CreateGroup",
                 icon = "Media/Mouse/LMB.svg",
                 value = LocalizedString.Id("Shared.TrafficLightTool.Tooltips.CreateGroup"),
             };
             m_AddMemberTooltip = new StringTooltip
             {
-                path = $"{nameof(TrafficManager)}.TrafficLight.AddMember",
+                path = $"{nameof(TrafficManager)}.{nameof(TrafficLightToolSystem)}.AddMember",
                 icon = "Media/Mouse/LMB.svg",
                 value = LocalizedString.Id("Shared.TrafficLightTool.Tooltips.AddMember"),
             };

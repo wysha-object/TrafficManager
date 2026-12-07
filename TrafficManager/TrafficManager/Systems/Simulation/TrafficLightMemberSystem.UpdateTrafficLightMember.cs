@@ -5,16 +5,12 @@ using Game.Net;
 using Game.Objects;
 using Game.Prefabs;
 using Game.Simulation;
-using Game.Tools;
-using HarmonyLib;
-using TrafficManager.Components;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
 using Unity.Mathematics;
-using UnityEngine.Rendering;
 
 namespace TrafficManager.Systems.Simulation
 {

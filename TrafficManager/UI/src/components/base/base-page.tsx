@@ -6,12 +6,20 @@ export interface BasePageProps extends HTMLAttributes<HTMLDivElement> {
   footer?: React.ReactNode
   footerStyle?: React.CSSProperties
   children?: React.ReactNode
+  contentStyle?: React.CSSProperties
 }
 
 export const BasePage = forwardRef<HTMLDivElement, BasePageProps>(
   function BasePage(props, ref) {
-    const { children, footer, footerStyle, header, headerStyle, ...rootProps } =
-      props
+    const {
+      children,
+      contentStyle,
+      footer,
+      footerStyle,
+      header,
+      headerStyle,
+      ...rootProps
+    } = props
     return (
       <div
         ref={ref}
@@ -43,7 +51,9 @@ export const BasePage = forwardRef<HTMLDivElement, BasePageProps>(
           </div>
         )}
         {props.children && (
-          <div style={{ flex: '1 1 auto' }}>{props.children}</div>
+          <div style={{ flex: '1 1 auto', ...contentStyle }}>
+            {props.children}
+          </div>
         )}
         {props.footer && (
           <div

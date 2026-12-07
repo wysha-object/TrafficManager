@@ -6,12 +6,12 @@ namespace TrafficManager
     public partial class Settings
     {
         private const string GENERAL_TAB = "GENERAL_TAB";
-        private const string GENERAL_TAB_VERSION_GROUP = "GENERAL_TAB_VERSION_GROUP";
+        private const string GENERAL_VERSION_GROUP = "GENERAL_VERSION_GROUP";
 
-        [SettingsUISection(GENERAL_TAB, GENERAL_TAB_VERSION_GROUP)]
+        [SettingsUISection(GENERAL_TAB, GENERAL_VERSION_GROUP)]
         public string ReleaseChannel => Mod.s_ReleaseChannel;
 
-        [SettingsUISection(GENERAL_TAB, GENERAL_TAB_VERSION_GROUP)]
+        [SettingsUISection(GENERAL_TAB, GENERAL_VERSION_GROUP)]
         public string Version => Mod.s_InformationalVersion;
 
         [SettingsUIHidden]

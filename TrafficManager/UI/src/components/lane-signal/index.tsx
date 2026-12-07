@@ -1,5 +1,4 @@
 import {
-  TrafficLightToolState,
   useGetTrafficLightToolLanesValue,
   useGetTrafficLightToolEdgesValue,
   triggerUpdatetTrafficLightEdge,
@@ -10,7 +9,9 @@ import LaneSignalPage from './lane-signal-page'
 import { useGetCameraValue } from 'cmds/common'
 import { useGetScreenPoint } from 'hooks/screen-point'
 import { shallowEqual } from 'cs2/utils'
-import type { SignalMasks, TrafficLightEdge } from 'types/traffic-light-tool'
+import type { SignalMask, TrafficLightEdge } from 'types/traffic-light-tool'
+import { SignValues } from 'types'
+import { TrafficLightToolState } from 'enums/traffic-light-tool'
 
 export default function LaneSignal() {
   const camera = useGetCameraValue()
@@ -60,7 +61,7 @@ export default function LaneSignal() {
                   }
                   triggerUpdatetTrafficLightEdge(newEdge)
                 }}
-                updateSignals={(newSignals: SignalMasks) => {
+                updateSignals={(newSignals: SignValues<SignalMask>) => {
                   const newLane = {
                     ...lane,
                     signals: newSignals,
@@ -98,7 +99,7 @@ export default function LaneSignal() {
               }
               triggerUpdatetTrafficLightEdge(newEdge)
             }}
-            updateSignals={(newSignals: SignalMasks) => {
+            updateSignals={(newSignals: SignValues<SignalMask>) => {
               const newEdge: TrafficLightEdge = {
                 ...edge,
                 signals: newSignals,

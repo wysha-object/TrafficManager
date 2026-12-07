@@ -11,7 +11,6 @@ import TuneIcon from 'assets/images/common/tune.svg'
 import VisibilityOnIcon from 'assets/images/common/visibility-on.svg'
 import VisibilityOffIcon from 'assets/images/common/visibility-off.svg'
 import {
-  TrafficLightToolState,
   triggerAddCustomPhase,
   triggerCopyCustomPhase,
   triggerRemoveCustomPhase,
@@ -31,6 +30,7 @@ import { Button, Scrollable } from 'cs2/ui'
 import { useTranslate } from 'hooks/translate'
 import { useState } from 'react'
 import type { TrafficLightGroup } from 'types/traffic-light-tool'
+import { TrafficLightToolState } from 'enums/traffic-light-tool'
 
 export default function PhaseListPage(props: { group: TrafficLightGroup }) {
   const phases = useGetCustomPhasesValue()
@@ -49,7 +49,11 @@ export default function PhaseListPage(props: { group: TrafficLightGroup }) {
   }
 
   return (
-    <BasePage>
+    <BasePage
+      style={{
+        width: 'var(--traffic-manager-left-page-width)',
+      }}
+    >
       <div
         style={{
           flexDirection: 'column',

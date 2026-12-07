@@ -3,10 +3,8 @@ using System.Linq;
 using System.Text;
 using Colossal.Entities;
 using Colossal.UI.Binding;
-using Game;
 using Game.Common;
 using Game.Net;
-using Game.Prefabs;
 using Game.UI;
 using TrafficManager.Components;
 using TrafficManager.Models;
@@ -26,61 +24,49 @@ namespace TrafficManager.Systems.UI
 
         public GetterValueBinding<List<UITypes.TrafficLightEdge>> GetTrafficLightToolEdgesBinding { get; private set; }
         public GetterValueBinding<List<UITypes.TrafficLightLane>> GetTrafficLightToolLanesBinding { get; private set; }
-        public GetterValueBinding<List<UITypes.TrafficLightMember>> GetTrafficLightMembersBinding { get; private set; }
-        public GetterValueBinding<List<UITypes.CustomPhase>> GetCustomPhasesBinding { get; private set; }
-        public GetterValueBinding<List<UITypes.CustomPhase>> GetCustomPhaseTemplatesBinding { get; private set; }
-        public GetterValueBinding<string> GetDefaultCustomPhaseTemplateNameBinding { get; private set; }
+        private GetterValueBinding<List<UITypes.TrafficLightMember>> GetTrafficLightMembersBinding { get; set; }
+        private GetterValueBinding<List<UITypes.CustomPhase>> GetCustomPhasesBinding { get; set; }
+        private GetterValueBinding<List<UITypes.CustomPhase>> GetCustomPhaseTemplatesBinding { get; set; }
+        private GetterValueBinding<string> GetDefaultCustomPhaseTemplateNameBinding { get; set; }
 
-        private void UpdateTrafficLightTool()
-        {
-            var state = m_TrafficLightToolSystem.State;
-            if (state == TrafficLightToolSystem.ToolState.ChooseGroup || state == TrafficLightToolSystem.ToolState.Editing)
-            {
-                GetTrafficLightMembersBinding.Update();
-                GetCustomPhasesBinding.Update();
-                GetCustomPhaseTemplatesBinding.Update();
-                GetDefaultCustomPhaseTemplateNameBinding.Update();
-            }
-        }
-
-        private void UpdateSignalMasksCount(Entity lane, ref UITypes.SignalMasks signalMasks)
+        private void UpdateSignalMasksCount(Entity lane, ref SignValues<int> count)
         {
             if (EntityManager.TryGetComponent<Game.Net.CarLane>(lane, out var carLane))
             {
                 if ((carLane.m_Flags & CarLaneFlags.TurnLeft) != 0)
                 {
-                    signalMasks.car.left.count++;
+                    count.m_Car.m_Left++;
                 }
                 else if ((carLane.m_Flags & CarLaneFlags.TurnRight) != 0)
                 {
-                    signalMasks.car.right.count++;
+                    count.m_Car.m_Right++;
                 }
                 else if ((carLane.m_Flags & CarLaneFlags.UTurnLeft) != 0)
                 {
-                    signalMasks.car.uTurnLeft.count++;
+                    count.m_Car.m_UTurnLeft++;
                 }
                 else if ((carLane.m_Flags & CarLaneFlags.UTurnRight) != 0)
                 {
-                    signalMasks.car.uTurnRight.count++;
+                    count.m_Car.m_UTurnRight++;
                 }
                 else
                 {
-                    signalMasks.car.straight.count++;
+                    count.m_Car.m_Straight++;
                 }
             }
             if (EntityManager.TryGetComponent<Game.Net.TrackLane>(lane, out var trackLane))
             {
                 if ((trackLane.m_Flags & (TrackLaneFlags.TurnLeft)) != 0)
                 {
-                    signalMasks.track.left.count++;
+                    count.m_Track.m_Left++;
                 }
                 else if ((trackLane.m_Flags & (TrackLaneFlags.TurnRight)) != 0)
                 {
-                    signalMasks.track.right.count++;
+                    count.m_Track.m_Right++;
                 }
                 else
                 {
-                    signalMasks.track.straight.count++;
+                    count.m_Track.m_Straight++;
                 }
             }
             if (
@@ -88,7 +74,18 @@ namespace TrafficManager.Systems.UI
                 && ((pedestrianLane.m_Flags & (PedestrianLaneFlags.Crosswalk | PedestrianLaneFlags.Unsafe)) == PedestrianLaneFlags.Crosswalk)
             )
             {
-                signalMasks.pedestrian.count++;
+                count.m_Pedestrian++;
+            }
+        }
+
+        private void UpdateTrafficLightTool()
+        {
+            if (m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing)
+            {
+                GetTrafficLightMembersBinding.Update();
+                GetCustomPhasesBinding.Update();
+                GetCustomPhaseTemplatesBinding.Update();
+                GetDefaultCustomPhaseTemplateNameBinding.Update();
             }
         }
 
@@ -165,13 +162,13 @@ namespace TrafficManager.Systems.UI
             AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "SetTrafficLightToolSelectedPhaseIndex", SetTrafficLightToolSelectedPhaseIndex));
             AddBinding(new TriggerBinding<UITypes.TrafficLightEdge>(nameof(TrafficManager), "UpdatetTrafficLightEdge", UpdatetTrafficLightEdge));
             AddBinding(new TriggerBinding<UITypes.TrafficLightLane>(nameof(TrafficManager), "UpdatetTrafficLightLane", UpdatetTrafficLightLane));
-            AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "AddCustomPhase", AddCustomPhase));
+            AddBinding(new TriggerBinding(nameof(TrafficManager), "AddCustomPhase", AddCustomPhase));
             AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "CopyCustomPhase", CopyCustomPhase));
             AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "RemoveCustomPhase", RemoveCustomPhase));
             AddBinding(new TriggerBinding<int, int>(nameof(TrafficManager), "SwapCustomPhases", SwapCustomPhases));
             AddBinding(new TriggerBinding<int, UITypes.CustomPhase>(nameof(TrafficManager), "UpdateCustomPhase", UpdateCustomPhase));
             AddBinding(new TriggerBinding<UITypes.TrafficLightGroup>(nameof(TrafficManager), "UpdateTrafficLightGroup", UpdateTrafficLightGroup));
-            AddBinding(new TriggerBinding<int, string>(nameof(TrafficManager), "SaveCustomPhaseTemplate", SaveCustomPhaseTemplate));
+            AddBinding(new TriggerBinding<UITypes.CustomPhase>(nameof(TrafficManager), "SaveCustomPhaseTemplate", SaveCustomPhaseTemplate));
             AddBinding(new TriggerBinding<string>(nameof(TrafficManager), "RemoveCustomPhaseTemplate", RemoveCustomPhaseTemplate));
         }
 
@@ -187,26 +184,19 @@ namespace TrafficManager.Systems.UI
 
         private UITypes.TrafficLightGroup? GetTrafficLightGroup()
         {
-            var entity = m_TrafficLightToolSystem.SelectedGroupEntity;
-            if (!EntityManager.TryGetComponent<TrafficLightGroup>(entity, out var group))
-                return null;
-
-            return new UITypes.TrafficLightGroup
+            Entity selectedGroup = m_TrafficLightToolSystem.SelectedGroupEntity;
+            if (!EntityManager.TryGetComponent<TrafficLightGroup>(selectedGroup, out var trafficLightGroup))
             {
-                entity = entity,
-                name = m_NameSystem.TryGetCustomName(entity, out var name) ? name : string.Empty,
-                currentPhaseIndex = group.m_CurrentSignalGroup - 1,
-                manualPhaseIndex = group.m_ManualSignalGroup - 1,
-                timer = group.m_Timer,
-                targetDuration = group.m_TargetDuration,
-                passedCarCount = math.csum(group.m_PassedCarCount) / 4f,
-                endPhasePrematurely = (group.m_Options & TrafficLightGroup.Options.EndPhasePrematurely) != 0,
-            };
+                return null;
+            }
+            var output = new UITypes.TrafficLightGroup();
+            output.ReadFrom(selectedGroup, m_NameSystem.TryGetCustomName(selectedGroup, out var name) ? name : string.Empty, trafficLightGroup);
+            return output;
         }
 
         private List<UITypes.TrafficLightEdge> GetTrafficLightToolEdges()
         {
-            var rs = new List<UITypes.TrafficLightEdge>();
+            var output = new List<UITypes.TrafficLightEdge>();
             if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var trafficLightMemberRefBuffer))
             {
                 foreach (var trafficLightMemberRef in trafficLightMemberRefBuffer)
@@ -245,57 +235,47 @@ namespace TrafficManager.Systems.UI
                                 width = math.distance(edgeGeometry.m_End.m_Left.d, edgeGeometry.m_End.m_Right.d);
                             }
 
-                            rs.Add(
-                                new UITypes.TrafficLightEdge
-                                {
-                                    perLane = (nodeEdgeGroupMasks.m_Options & NodeEdgeGroupMasks.Options.PerLane) != 0,
-                                    memberEntity = trafficLightMemberRef.m_TrafficLightMember,
-                                    edgeEntity = nodeEdgeGroupMasks.m_Edge,
-                                    signals = nodeEdgeGroupMasks.m_GroupMasks,
-                                    position = position,
-                                    width = width,
-                                }
-                            );
-                        }
-                    }
+                            var outputItem = new UITypes.TrafficLightEdge();
+                            outputItem.ReadFrom(nodeEdgeGroupMasks, trafficLightMemberRef.m_TrafficLightMember, position, width);
 
-                    foreach (var kvp in laneConnectionMap)
-                    {
-                        if (EntityManager.HasComponent<MasterLane>(kvp.Key) || !EntityManager.HasComponent<LaneSignal>(kvp.Key))
-                        {
-                            continue;
-                        }
-                        var isPedestrianLane = EntityManager.HasComponent<Game.Net.PedestrianLane>(kvp.Key);
-                        var laneConnection = laneConnectionMap[kvp.Key];
-                        var sourceEdge = laneConnection.m_SourceEdge;
-                        var sourceSubLane = laneConnection.m_SourceSubLane;
-                        if (isPedestrianLane)
-                        {
-                            if (sourceEdge == Entity.Null)
+                            SignValues<int> count = new SignValues<int>();
+                            foreach (var kvp in laneConnectionMap)
                             {
-                                sourceEdge = laneConnection.m_DestEdge;
+                                if (EntityManager.HasComponent<MasterLane>(kvp.Key) || !EntityManager.HasComponent<LaneSignal>(kvp.Key))
+                                {
+                                    continue;
+                                }
+                                var isPedestrianLane = EntityManager.HasComponent<Game.Net.PedestrianLane>(kvp.Key);
+                                var laneConnection = laneConnectionMap[kvp.Key];
+                                var sourceEdge = laneConnection.m_SourceEdge;
+                                var sourceSubLane = laneConnection.m_SourceSubLane;
+                                if (isPedestrianLane)
+                                {
+                                    if (sourceEdge == Entity.Null)
+                                    {
+                                        sourceEdge = laneConnection.m_DestEdge;
+                                    }
+                                    sourceSubLane = kvp.Key;
+                                }
+                                if (!nodeEdgeGroupMasks.m_Edge.Equals(sourceEdge))
+                                {
+                                    continue;
+                                }
+                                UpdateSignalMasksCount(kvp.Key, ref count);
                             }
-                            sourceSubLane = kvp.Key;
-                        }
-                        for (int i = 0; i < rs.Count; i++)
-                        {
-                            var rsItem = rs[i];
-                            if (!rsItem.memberEntity.Equals(trafficLightMemberRef.m_TrafficLightMember) || !rsItem.edgeEntity.Equals(sourceEdge))
-                            {
-                                continue;
-                            }
-                            UpdateSignalMasksCount(kvp.Key, ref rsItem.signals);
-                            rs[i] = rsItem;
+                            outputItem.ReadFrom(count);
+
+                            output.Add(outputItem);
                         }
                     }
                 }
             }
-            return rs;
+            return output;
         }
 
         private List<UITypes.TrafficLightLane> GetTrafficLightToolLanes()
         {
-            var rs = new List<UITypes.TrafficLightLane>();
+            var output = new List<UITypes.TrafficLightLane>();
             if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var trafficLightMemberRefBuffer))
             {
                 foreach (var trafficLightMemberRef in trafficLightMemberRefBuffer)
@@ -321,91 +301,82 @@ namespace TrafficManager.Systems.UI
                         {
                             position = EntityManager.HasComponent<Game.Net.PedestrianLane>(nodeSubLaneGroupMasks.m_SubLane) ? curve.m_Bezier.a : curve.m_Bezier.d;
                         }
-                        rs.Add(
-                            new UITypes.TrafficLightLane
-                            {
-                                memberEntity = trafficLightMemberRef.m_TrafficLightMember,
-                                edgeEntity = nodeSubLaneGroupMasks.m_Edge,
-                                subLaneEntity = nodeSubLaneGroupMasks.m_SubLane,
-                                signals = nodeSubLaneGroupMasks.m_GroupMasks,
-                                position = position,
-                            }
-                        );
-                    }
 
-                    foreach (var kvp in laneConnectionMap)
-                    {
-                        if (EntityManager.HasComponent<MasterLane>(kvp.Key) || !EntityManager.HasComponent<LaneSignal>(kvp.Key))
+                        var outputItem = new UITypes.TrafficLightLane();
+                        outputItem.ReadFrom(nodeSubLaneGroupMasks, trafficLightMemberRef.m_TrafficLightMember, position);
+
+                        SignValues<int> count = new SignValues<int>();
+                        foreach (var kvp in laneConnectionMap)
                         {
-                            continue;
-                        }
-                        var laneConnection = laneConnectionMap[kvp.Key];
-                        var sourceEdge = laneConnection.m_SourceEdge;
-                        var sourceSubLane = laneConnection.m_SourceSubLane;
-                        if (EntityManager.HasComponent<Game.Net.PedestrianLane>(kvp.Key))
-                        {
-                            if (sourceEdge == Entity.Null)
-                            {
-                                sourceEdge = laneConnection.m_DestEdge;
-                            }
-                            sourceSubLane = kvp.Key;
-                        }
-                        for (int i = 0; i < rs.Count; i++)
-                        {
-                            var rsItem = rs[i];
-                            if (!rsItem.memberEntity.Equals(trafficLightMemberRef.m_TrafficLightMember) || !rsItem.subLaneEntity.Equals(sourceSubLane))
+                            if (EntityManager.HasComponent<MasterLane>(kvp.Key) || !EntityManager.HasComponent<LaneSignal>(kvp.Key))
                             {
                                 continue;
                             }
-                            UpdateSignalMasksCount(kvp.Key, ref rsItem.signals);
-                            rs[i] = rsItem;
+                            var laneConnection = laneConnectionMap[kvp.Key];
+                            var sourceEdge = laneConnection.m_SourceEdge;
+                            var sourceSubLane = laneConnection.m_SourceSubLane;
+                            if (EntityManager.HasComponent<Game.Net.PedestrianLane>(kvp.Key))
+                            {
+                                if (sourceEdge == Entity.Null)
+                                {
+                                    sourceEdge = laneConnection.m_DestEdge;
+                                }
+                                sourceSubLane = kvp.Key;
+                            }
+                            if (!nodeSubLaneGroupMasks.m_SubLane.Equals(sourceSubLane))
+                            {
+                                continue;
+                            }
+                            UpdateSignalMasksCount(kvp.Key, ref count);
                         }
+                        outputItem.ReadFrom(count);
+
+                        output.Add(outputItem);
                     }
                 }
             }
-            return rs;
+            return output;
         }
 
         private List<UITypes.TrafficLightMember> GetTrafficLightMembers()
         {
-            var members = new List<UITypes.TrafficLightMember>();
+            var output = new List<UITypes.TrafficLightMember>();
             if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var buffer))
             {
                 foreach (var member in buffer)
                 {
                     var entity = member.m_TrafficLightMember;
                     if (EntityManager.TryGetComponent<Node>(entity, out var node))
-                        members.Add(new UITypes.TrafficLightMember { entity = entity, position = node.m_Position });
+                        output.Add(new UITypes.TrafficLightMember { entity = entity, position = node.m_Position });
                 }
             }
-            return members;
+            return output;
         }
 
         private List<UITypes.CustomPhase> GetCustomPhases()
         {
-            var phases = new List<UITypes.CustomPhase>();
+            var output = new List<UITypes.CustomPhase>();
             if (EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var buffer))
+            {
                 foreach (var phase in buffer)
-                    phases.Add(phase);
-            return phases;
+                {
+                    var outputItem = new UITypes.CustomPhase();
+                    outputItem.ReadFrom(phase);
+                    output.Add(outputItem);
+                }
+            }
+            return output;
         }
 
         private List<UITypes.CustomPhase> GetCustomPhaseTemplates()
         {
             return Mod
                 .s_Settings.GetCustomPhaseTemplateList()
-                .Select(template => new UITypes.CustomPhase
+                .Select(template =>
                 {
-                    name = template.m_Name.ToString(),
-                    bindTemplate = string.Empty,
-                    minimumDuration = template.m_MinimumDuration,
-                    maximumDuration = template.m_MaximumDuration,
-                    targetDurationMultiplier = template.m_TargetDurationMultiplier,
-                    turnsSinceLastRunExponent = template.m_TurnsSinceLastRunExponent,
-                    carLaneOccupiedMultiplier = template.m_CarLaneOccupiedMultiplier,
-                    trackLaneOccupiedMultiplier = template.m_TrackLaneOccupiedMultiplier,
-                    pedestrianLaneOccupiedMultiplier = template.m_PedestrianLaneOccupiedMultiplier,
-                    weightedWaitingMultiplier = template.m_WeightedWaitingMultiplier,
+                    var outputItem = new UITypes.CustomPhase();
+                    outputItem.ReadFrom(template);
+                    return outputItem;
                 })
                 .ToList();
         }
@@ -415,22 +386,12 @@ namespace TrafficManager.Systems.UI
             return Mod.s_Settings.DefaultCustomPhaseTemplateName;
         }
 
-        private void SetTrafficLightToolState(int state)
+        private void SetTrafficLightToolState(int input)
         {
-            if (state < 0 || state > (int)TrafficLightToolSystem.ToolState.Editing)
-                return;
-            var toolState = (TrafficLightToolSystem.ToolState)state;
-            var toolSystem = World.GetOrCreateSystemManaged<Game.Tools.ToolSystem>();
-            if (toolState != TrafficLightToolSystem.ToolState.Disabled && toolSystem.activeTool != m_TrafficLightToolSystem)
-                toolSystem.activeTool = m_TrafficLightToolSystem;
-            m_TrafficLightToolSystem.State = toolState;
-            if (toolState == TrafficLightToolSystem.ToolState.Disabled && toolSystem.activeTool == m_TrafficLightToolSystem)
-                toolSystem.activeTool = World.GetOrCreateSystemManaged<Game.Tools.DefaultToolSystem>();
-            if (toolState == TrafficLightToolSystem.ToolState.Editing)
-            {
-                GetTrafficLightToolEdgesBinding.Update();
-                GetTrafficLightToolLanesBinding.Update();
-            }
+            var state = (TrafficLightToolSystem.ToolState)input;
+            m_TrafficLightToolSystem.State = state;
+            GetTrafficLightToolEdgesBinding.Update();
+            GetTrafficLightToolLanesBinding.Update();
         }
 
         private void SetTrafficLightToolSelectedPhaseIndex(int selectedPhaseIndex)
@@ -440,55 +401,55 @@ namespace TrafficManager.Systems.UI
 
         private void UpdatetTrafficLightEdge(UITypes.TrafficLightEdge edge)
         {
-            if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(edge.memberEntity, false, out var nodeEdgeGroupMasksBuffer))
+            if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(edge.Member, false, out var nodeEdgeGroupMasksBuffer))
             {
                 for (int i = 0; i < nodeEdgeGroupMasksBuffer.Length; i++)
                 {
                     var item = nodeEdgeGroupMasksBuffer[i];
-                    if (item.m_Edge.Equals(edge.edgeEntity))
+                    if (item.m_Edge.Equals(edge.Edge))
                     {
-                        item.m_Options = 0;
-                        if (edge.perLane)
-                        {
-                            item.m_Options |= NodeEdgeGroupMasks.Options.PerLane;
-                        }
-                        item.m_GroupMasks = edge.signals;
+                        edge.ApplyTo(ref item);
                         nodeEdgeGroupMasksBuffer[i] = item;
                         break;
                     }
                 }
-                EntityManager.AddComponentData(edge.memberEntity, new Updated());
+                EntityManager.AddComponentData(edge.Member, new Updated());
                 GetTrafficLightToolEdgesBinding.Update();
             }
         }
 
         private void UpdatetTrafficLightLane(UITypes.TrafficLightLane lane)
         {
-            if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(lane.memberEntity, false, out var nodeSubLaneGroupMasksBuffer))
+            if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(lane.Member, false, out var nodeSubLaneGroupMasksBuffer))
             {
                 for (int i = 0; i < nodeSubLaneGroupMasksBuffer.Length; i++)
                 {
                     var item = nodeSubLaneGroupMasksBuffer[i];
-                    if (item.m_SubLane.Equals(lane.subLaneEntity))
+                    if (item.m_SubLane.Equals(lane.SubLane))
                     {
-                        GroupMasks groupMasks = lane.signals;
-                        item.m_GroupMasks = groupMasks;
+                        lane.ApplyTo(ref item);
                         nodeSubLaneGroupMasksBuffer[i] = item;
                         break;
                     }
                 }
-                EntityManager.AddComponentData(lane.memberEntity, new Updated());
+                EntityManager.AddComponentData(lane.Member, new Updated());
                 GetTrafficLightToolLanesBinding.Update();
             }
         }
 
-        private void AddCustomPhase(int unused)
+        private void AddCustomPhase()
         {
-            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var phases) || phases.Length >= 16)
+            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var customPhaseBuffer))
+            {
                 return;
-            CustomPhaseTemplate template = CustomPhaseTemplate.Default;
-            int newIndex = phases.Length;
-            phases.Add(
+            }
+            if (customPhaseBuffer.Length >= 16)
+            {
+                return;
+            }
+            int newIndex = customPhaseBuffer.Length;
+            CustomPhaseTemplate template = Mod.s_Settings.DefaultCustomPhaseTemplate;
+            customPhaseBuffer.Add(
                 new CustomPhase
                 {
                     m_MinimumDuration = template.m_MinimumDuration,
@@ -501,63 +462,29 @@ namespace TrafficManager.Systems.UI
                     m_WeightedWaitingMultiplier = template.m_WeightedWaitingMultiplier,
                 }
             );
-            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var members))
+            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var trafficLightMemberRefBuffer))
             {
-                using var memberCopy = members.ToNativeArray(Allocator.Temp);
-                foreach (var member in memberCopy)
+                foreach (var trafficLightMemberRef in trafficLightMemberRefBuffer)
                 {
-                    if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(member.m_TrafficLightMember, false, out var edges))
+                    if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, false, out var edges))
+                    {
                         for (int i = 0; i < edges.Length; i++)
                         {
                             var item = edges[i];
-                            UITypes.SignalMasks signals = item.m_GroupMasks;
-                            foreach (
-                                var mask in new[]
-                                {
-                                    signals.car.straight,
-                                    signals.car.left,
-                                    signals.car.right,
-                                    signals.car.uTurnLeft,
-                                    signals.car.uTurnRight,
-                                    signals.track.straight,
-                                    signals.track.left,
-                                    signals.track.right,
-                                    signals.track.uTurnLeft,
-                                    signals.track.uTurnRight,
-                                    signals.pedestrian,
-                                }
-                            )
-                                mask.signals[newIndex] = false;
-                            item.m_GroupMasks = signals;
+                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.SetBit(mask, newIndex, false));
                             edges[i] = item;
                         }
-                    if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(member.m_TrafficLightMember, false, out var lanes))
+                    }
+                    if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, false, out var lanes))
+                    {
                         for (int i = 0; i < lanes.Length; i++)
                         {
                             var item = lanes[i];
-                            UITypes.SignalMasks signals = item.m_GroupMasks;
-                            foreach (
-                                var mask in new[]
-                                {
-                                    signals.car.straight,
-                                    signals.car.left,
-                                    signals.car.right,
-                                    signals.car.uTurnLeft,
-                                    signals.car.uTurnRight,
-                                    signals.track.straight,
-                                    signals.track.left,
-                                    signals.track.right,
-                                    signals.track.uTurnLeft,
-                                    signals.track.uTurnRight,
-                                    signals.pedestrian,
-                                }
-                            )
-                                mask.signals[newIndex] = false;
-                            item.m_GroupMasks = signals;
+                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.SetBit(mask, newIndex, false));
                             lanes[i] = item;
                         }
-                    if (!EntityManager.HasComponent<Updated>(member.m_TrafficLightMember))
-                        EntityManager.AddComponent<Updated>(member.m_TrafficLightMember);
+                    }
+                    EntityManager.AddComponent<Updated>(trafficLightMemberRef.m_TrafficLightMember);
                 }
             }
             GetTrafficLightToolEdgesBinding.Update();
@@ -566,167 +493,95 @@ namespace TrafficManager.Systems.UI
 
         private void CopyCustomPhase(int index)
         {
-            if (
-                !EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var phases)
-                || index < 0
-                || index >= phases.Length
-                || phases.Length >= 16
-            )
-                return;
-            int newIndex = phases.Length;
-            var phase = phases[index];
-            phase.m_TurnsSinceLastRun = 0;
-            phase.m_CarLaneOccupied = 0;
-            phase.m_TrackLaneOccupied = 0;
-            phase.m_PedestrianLaneOccupied = 0;
-            phase.m_WeightedWaiting = 0;
-            phase.m_Priority = 0;
-            phases.Add(phase);
-            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var members))
+            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var customPhaseBuffer))
             {
-                using var memberCopy = members.ToNativeArray(Allocator.Temp);
-                foreach (var member in memberCopy)
+                return;
+            }
+            if (customPhaseBuffer.Length >= 16)
+            {
+                return;
+            }
+            int newIndex = customPhaseBuffer.Length;
+            var phase = customPhaseBuffer[index];
+            customPhaseBuffer.Add(phase);
+            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var trafficLightMemberRefBuffer))
+            {
+                foreach (var trafficLightMemberRef in trafficLightMemberRefBuffer)
                 {
-                    if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(member.m_TrafficLightMember, false, out var edges))
+                    if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, false, out var edges))
+                    {
                         for (int i = 0; i < edges.Length; i++)
                         {
                             var item = edges[i];
-                            UITypes.SignalMasks signals = item.m_GroupMasks;
-                            foreach (
-                                var mask in new[]
-                                {
-                                    signals.car.straight,
-                                    signals.car.left,
-                                    signals.car.right,
-                                    signals.car.uTurnLeft,
-                                    signals.car.uTurnRight,
-                                    signals.track.straight,
-                                    signals.track.left,
-                                    signals.track.right,
-                                    signals.track.uTurnLeft,
-                                    signals.track.uTurnRight,
-                                    signals.pedestrian,
-                                }
-                            )
-                                mask.signals[newIndex] = mask.signals[index];
-                            item.m_GroupMasks = signals;
+                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.CopyBit(mask, mask, index, newIndex));
                             edges[i] = item;
                         }
-                    if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(member.m_TrafficLightMember, false, out var lanes))
+                    }
+                    if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, false, out var lanes))
+                    {
                         for (int i = 0; i < lanes.Length; i++)
                         {
                             var item = lanes[i];
-                            UITypes.SignalMasks signals = item.m_GroupMasks;
-                            foreach (
-                                var mask in new[]
-                                {
-                                    signals.car.straight,
-                                    signals.car.left,
-                                    signals.car.right,
-                                    signals.car.uTurnLeft,
-                                    signals.car.uTurnRight,
-                                    signals.track.straight,
-                                    signals.track.left,
-                                    signals.track.right,
-                                    signals.track.uTurnLeft,
-                                    signals.track.uTurnRight,
-                                    signals.pedestrian,
-                                }
-                            )
-                                mask.signals[newIndex] = mask.signals[index];
-                            item.m_GroupMasks = signals;
+                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.CopyBit(mask, mask, index, newIndex));
                             lanes[i] = item;
                         }
-                    if (!EntityManager.HasComponent<Updated>(member.m_TrafficLightMember))
-                        EntityManager.AddComponent<Updated>(member.m_TrafficLightMember);
+                    }
+                    EntityManager.AddComponent<Updated>(trafficLightMemberRef.m_TrafficLightMember);
                 }
             }
             m_TrafficLightToolSystem.SelectedPhaseIndex = newIndex;
+            if (EntityManager.TryGetComponent<TrafficLightGroup>(m_TrafficLightToolSystem.SelectedGroupEntity, out var group))
+            {
+                group.m_State = TrafficLightState.None;
+                group.m_ManualSignalGroup = 0;
+                group.m_CurrentSignalGroup = 0;
+                group.m_NextSignalGroup = 0;
+                EntityManager.SetComponentData(m_TrafficLightToolSystem.SelectedGroupEntity, group);
+            }
             GetTrafficLightToolEdgesBinding.Update();
             GetTrafficLightToolLanesBinding.Update();
         }
 
         private void RemoveCustomPhase(int index)
         {
-            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var phases) || index < 0 || index >= phases.Length)
-                return;
-            phases.RemoveAt(index);
-            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var members))
+            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var customPhaseBuffer))
             {
-                using var memberCopy = members.ToNativeArray(Allocator.Temp);
-                foreach (var member in memberCopy)
+                return;
+            }
+            customPhaseBuffer.RemoveAt(index);
+            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var trafficLightMemberRefBuffer))
+            {
+                foreach (var trafficLightMemberRef in trafficLightMemberRefBuffer)
                 {
-                    if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(member.m_TrafficLightMember, false, out var edges))
+                    if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, false, out var edges))
+                    {
                         for (int i = 0; i < edges.Length; i++)
                         {
                             var item = edges[i];
-                            UITypes.SignalMasks signals = item.m_GroupMasks;
-                            foreach (
-                                var mask in new[]
-                                {
-                                    signals.car.straight,
-                                    signals.car.left,
-                                    signals.car.right,
-                                    signals.car.uTurnLeft,
-                                    signals.car.uTurnRight,
-                                    signals.track.straight,
-                                    signals.track.left,
-                                    signals.track.right,
-                                    signals.track.uTurnLeft,
-                                    signals.track.uTurnRight,
-                                    signals.pedestrian,
-                                }
-                            )
-                            {
-                                for (int bit = index; bit < 15; bit++)
-                                    mask.signals[bit] = mask.signals[bit + 1];
-                                mask.signals[15] = false;
-                            }
-                            item.m_GroupMasks = signals;
+                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.RemoveBit(mask, index));
                             edges[i] = item;
                         }
-                    if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(member.m_TrafficLightMember, false, out var lanes))
+                    }
+                    if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, false, out var lanes))
+                    {
                         for (int i = 0; i < lanes.Length; i++)
                         {
                             var item = lanes[i];
-                            UITypes.SignalMasks signals = item.m_GroupMasks;
-                            foreach (
-                                var mask in new[]
-                                {
-                                    signals.car.straight,
-                                    signals.car.left,
-                                    signals.car.right,
-                                    signals.car.uTurnLeft,
-                                    signals.car.uTurnRight,
-                                    signals.track.straight,
-                                    signals.track.left,
-                                    signals.track.right,
-                                    signals.track.uTurnLeft,
-                                    signals.track.uTurnRight,
-                                    signals.pedestrian,
-                                }
-                            )
-                            {
-                                for (int bit = index; bit < 15; bit++)
-                                    mask.signals[bit] = mask.signals[bit + 1];
-                                mask.signals[15] = false;
-                            }
-                            item.m_GroupMasks = signals;
+                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.RemoveBit(mask, index));
                             lanes[i] = item;
                         }
-                    if (!EntityManager.HasComponent<Updated>(member.m_TrafficLightMember))
-                        EntityManager.AddComponent<Updated>(member.m_TrafficLightMember);
+                    }
+                    EntityManager.AddComponent<Updated>(trafficLightMemberRef.m_TrafficLightMember);
                 }
             }
             m_TrafficLightToolSystem.SelectedPhaseIndex = -1;
-            var groupEntity = m_TrafficLightToolSystem.SelectedGroupEntity;
-            if (EntityManager.TryGetComponent<TrafficLightGroup>(groupEntity, out var group))
+            if (EntityManager.TryGetComponent<TrafficLightGroup>(m_TrafficLightToolSystem.SelectedGroupEntity, out var group))
             {
                 group.m_State = TrafficLightState.None;
                 group.m_ManualSignalGroup = 0;
                 group.m_CurrentSignalGroup = 0;
                 group.m_NextSignalGroup = 0;
-                EntityManager.SetComponentData(groupEntity, group);
+                EntityManager.SetComponentData(m_TrafficLightToolSystem.SelectedGroupEntity, group);
             }
             GetTrafficLightToolEdgesBinding.Update();
             GetTrafficLightToolLanesBinding.Update();
@@ -734,89 +589,46 @@ namespace TrafficManager.Systems.UI
 
         private void SwapCustomPhases(int first, int second)
         {
-            if (
-                !EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var phases)
-                || first < 0
-                || second < 0
-                || first >= phases.Length
-                || second >= phases.Length
-                || first == second
-            )
-                return;
-            var phase = phases[first];
-            phases[first] = phases[second];
-            phases[second] = phase;
-            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var members))
+            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var customPhaseBuffer))
             {
-                using var memberCopy = members.ToNativeArray(Allocator.Temp);
-                foreach (var member in memberCopy)
+                return;
+            }
+            var tmp = customPhaseBuffer[first];
+            customPhaseBuffer[first] = customPhaseBuffer[second];
+            customPhaseBuffer[second] = tmp;
+            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var trafficLightMemberRefBuffer))
+            {
+                foreach (var trafficLightMemberRef in trafficLightMemberRefBuffer)
                 {
-                    if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(member.m_TrafficLightMember, false, out var edges))
+                    if (EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, false, out var edges))
+                    {
                         for (int i = 0; i < edges.Length; i++)
                         {
                             var item = edges[i];
-                            UITypes.SignalMasks signals = item.m_GroupMasks;
-                            foreach (
-                                var mask in new[]
-                                {
-                                    signals.car.straight,
-                                    signals.car.left,
-                                    signals.car.right,
-                                    signals.car.uTurnLeft,
-                                    signals.car.uTurnRight,
-                                    signals.track.straight,
-                                    signals.track.left,
-                                    signals.track.right,
-                                    signals.track.uTurnLeft,
-                                    signals.track.uTurnRight,
-                                    signals.pedestrian,
-                                }
-                            )
-                                (mask.signals[first], mask.signals[second]) = (mask.signals[second], mask.signals[first]);
-                            item.m_GroupMasks = signals;
+                            item.m_GroupMasks.ForEach(mask => MaskUtils.SwapBit(mask, first, second));
                             edges[i] = item;
                         }
-                    if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(member.m_TrafficLightMember, false, out var lanes))
+                    }
+                    if (EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, false, out var lanes))
+                    {
                         for (int i = 0; i < lanes.Length; i++)
                         {
                             var item = lanes[i];
-                            UITypes.SignalMasks signals = item.m_GroupMasks;
-                            foreach (
-                                var mask in new[]
-                                {
-                                    signals.car.straight,
-                                    signals.car.left,
-                                    signals.car.right,
-                                    signals.car.uTurnLeft,
-                                    signals.car.uTurnRight,
-                                    signals.track.straight,
-                                    signals.track.left,
-                                    signals.track.right,
-                                    signals.track.uTurnLeft,
-                                    signals.track.uTurnRight,
-                                    signals.pedestrian,
-                                }
-                            )
-                                (mask.signals[first], mask.signals[second]) = (mask.signals[second], mask.signals[first]);
-                            item.m_GroupMasks = signals;
+                            item.m_GroupMasks.ForEach(mask => MaskUtils.SwapBit(mask, first, second));
                             lanes[i] = item;
                         }
-                    if (!EntityManager.HasComponent<Updated>(member.m_TrafficLightMember))
-                        EntityManager.AddComponent<Updated>(member.m_TrafficLightMember);
+                    }
+                    EntityManager.AddComponent<Updated>(trafficLightMemberRef.m_TrafficLightMember);
                 }
             }
-            if (m_TrafficLightToolSystem.SelectedPhaseIndex == first)
-                m_TrafficLightToolSystem.SelectedPhaseIndex = second;
-            else if (m_TrafficLightToolSystem.SelectedPhaseIndex == second)
-                m_TrafficLightToolSystem.SelectedPhaseIndex = first;
-            var groupEntity = m_TrafficLightToolSystem.SelectedGroupEntity;
-            if (EntityManager.TryGetComponent<TrafficLightGroup>(groupEntity, out var group))
+            m_TrafficLightToolSystem.SelectedPhaseIndex = second;
+            if (EntityManager.TryGetComponent<TrafficLightGroup>(m_TrafficLightToolSystem.SelectedGroupEntity, out var group))
             {
                 group.m_State = TrafficLightState.None;
                 group.m_ManualSignalGroup = 0;
                 group.m_CurrentSignalGroup = 0;
                 group.m_NextSignalGroup = 0;
-                EntityManager.SetComponentData(groupEntity, group);
+                EntityManager.SetComponentData(m_TrafficLightToolSystem.SelectedGroupEntity, group);
             }
             GetTrafficLightToolEdgesBinding.Update();
             GetTrafficLightToolLanesBinding.Update();
@@ -824,134 +636,52 @@ namespace TrafficManager.Systems.UI
 
         private void UpdateCustomPhase(int index, UITypes.CustomPhase input)
         {
-            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var phases) || index < 0 || index >= phases.Length)
-                return;
-            if (
-                input.name == null
-                || input.bindTemplate == null
-                || Encoding.UTF8.GetByteCount(input.name) > 61
-                || Encoding.UTF8.GetByteCount(input.bindTemplate) > 61
-                || input.minimumDuration > ushort.MaxValue
-                || input.maximumDuration > ushort.MaxValue
-                || input.minimumDuration > input.maximumDuration
-                || new[]
-                {
-                    input.targetDurationMultiplier,
-                    input.turnsSinceLastRunExponent,
-                    input.carLaneOccupiedMultiplier,
-                    input.trackLaneOccupiedMultiplier,
-                    input.pedestrianLaneOccupiedMultiplier,
-                    input.weightedWaitingMultiplier,
-                }.Any(value => float.IsNaN(value) || float.IsInfinity(value) || value < 0 || value > 100)
-            )
+            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var customPhaseBuffer))
             {
-                Mod.s_Log.Warn($"Rejected invalid custom phase configuration at index {index}");
                 return;
             }
-            var phase = phases[index];
-            bool updateBoundTemplate =
-                input.bindWithTemplate
-                && (phase.m_Options & CustomPhase.Options.BindWithTemplate) != 0
-                && phase.m_BindTemplate != CustomPhaseTemplate.Default.m_Name
-                && phase.m_BindTemplate.ToString() == input.bindTemplate;
-
-            phase.m_Name = input.name;
-            phase.m_BindTemplate = input.bindTemplate;
-            phase.m_Options = (input.linkedWithNextPhase ? CustomPhase.Options.LinkedWithNextPhase : 0) | (input.bindWithTemplate ? CustomPhase.Options.BindWithTemplate : 0);
-            phase.m_MinimumDuration = (ushort)input.minimumDuration;
-            phase.m_MaximumDuration = (ushort)input.maximumDuration;
-            phase.m_TargetDurationMultiplier = input.targetDurationMultiplier;
-            phase.m_TurnsSinceLastRunExponent = input.turnsSinceLastRunExponent;
-            phase.m_CarLaneOccupiedMultiplier = input.carLaneOccupiedMultiplier;
-            phase.m_TrackLaneOccupiedMultiplier = input.trackLaneOccupiedMultiplier;
-            phase.m_PedestrianLaneOccupiedMultiplier = input.pedestrianLaneOccupiedMultiplier;
-            phase.m_WeightedWaitingMultiplier = input.weightedWaitingMultiplier;
-            phases[index] = phase;
-
-            if (updateBoundTemplate && Mod.s_Settings.CustomPhaseTemplates.Exists(template => template.name == input.bindTemplate))
-                SaveCustomPhaseTemplate(index, input.bindTemplate);
+            var customPhase = customPhaseBuffer[index];
+            input.ApplyTo(ref customPhase);
+            if (customPhase.m_Options.HasFlag(CustomPhase.Options.BindWithTemplate) && customPhase.m_BindTemplate != CustomPhaseTemplate.Default.m_Name)
+            {
+                var templateList = Mod.s_Settings.GetCustomPhaseTemplateList();
+                int templateIndex = templateList.FindIndex(item => item.m_Name == customPhase.m_BindTemplate);
+                if (templateIndex >= 0)
+                {
+                    var template = templateList[templateIndex];
+                    input.ApplyTo(ref template);
+                    Mod.s_Settings.SaveCustomPhaseTemplate(template);
+                }
+            }
+            customPhaseBuffer[index] = customPhase;
         }
 
         private void UpdateTrafficLightGroup(UITypes.TrafficLightGroup input)
         {
-            var entity = m_TrafficLightToolSystem.SelectedGroupEntity;
-            if (input.entity != entity || !EntityManager.TryGetComponent<TrafficLightGroup>(entity, out var group))
-                return;
-            if (input.name == null || Encoding.UTF8.GetByteCount(input.name) > 61)
+            var selectedGroup = m_TrafficLightToolSystem.SelectedGroupEntity;
+            if (!EntityManager.TryGetComponent<TrafficLightGroup>(selectedGroup, out var trafficLightGroup))
             {
-                Mod.s_Log.Warn("Rejected invalid traffic light group name.");
                 return;
             }
-            var index = input.manualPhaseIndex;
-            if (index < -1 || (index >= 0 && (!EntityManager.TryGetBuffer<CustomPhase>(entity, true, out var phases) || index >= phases.Length)))
-            {
-                Mod.s_Log.Warn($"Rejected invalid manual phase index {index}.");
-                return;
-            }
-
-            group.m_ManualSignalGroup = (byte)(index + 1);
-            if (input.endPhasePrematurely)
-                group.m_Options |= TrafficLightGroup.Options.EndPhasePrematurely;
-            else
-                group.m_Options &= ~TrafficLightGroup.Options.EndPhasePrematurely;
-            EntityManager.SetComponentData(entity, group);
-
-            if (input.name != (m_NameSystem.TryGetCustomName(entity, out var name) ? name : string.Empty))
-                m_NameSystem.SetCustomName(entity, input.name);
+            input.ApplyTo(ref trafficLightGroup);
+            EntityManager.SetComponentData(selectedGroup, trafficLightGroup);
+            m_NameSystem.SetCustomName(selectedGroup, input.Name);
         }
 
-        private void SaveCustomPhaseTemplate(int index, string name)
+        private void SaveCustomPhaseTemplate(UITypes.CustomPhase input)
         {
-            if (
-                string.IsNullOrWhiteSpace(name)
-                || Encoding.UTF8.GetByteCount(name) > 61
-                || name == CustomPhaseTemplate.Default.m_Name.ToString()
-                || !EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, true, out var phases)
-                || index < 0
-                || index >= phases.Length
-            )
+            if (!EntityManager.TryGetBuffer<CustomPhase>(m_TrafficLightToolSystem.SelectedGroupEntity, false, out var customPhaseBuffer))
             {
-                Mod.s_Log.Warn($"Rejected invalid custom phase template at index {index}.");
                 return;
             }
-
-            var phase = phases[index];
-            var template = new Models.Settings.SettingTypes.CustomPhaseTemplate
-            {
-                name = name,
-                minimumDuration = phase.m_MinimumDuration,
-                maximumDuration = phase.m_MaximumDuration,
-                targetDurationMultiplier = phase.m_TargetDurationMultiplier,
-                turnsSinceLastRunExponent = phase.m_TurnsSinceLastRunExponent,
-                carLaneOccupiedMultiplier = phase.m_CarLaneOccupiedMultiplier,
-                trackLaneOccupiedMultiplier = phase.m_TrackLaneOccupiedMultiplier,
-                pedestrianLaneOccupiedMultiplier = phase.m_PedestrianLaneOccupiedMultiplier,
-                weightedWaitingMultiplier = phase.m_WeightedWaitingMultiplier,
-            };
-            var templates = Mod.s_Settings.CustomPhaseTemplates;
-            int templateIndex = templates.FindIndex(item => item.name == name);
-            if (templateIndex < 0)
-                templates.Add(template);
-            else
-                templates[templateIndex] = template;
-            if (Mod.s_Settings.DefaultCustomPhaseTemplateName == name)
-                Mod.s_Settings.DefaultCustomPhaseTemplate = template;
-            Mod.s_Settings.Apply();
+            var template = new CustomPhaseTemplate();
+            input.ApplyTo(ref template);
+            Mod.s_Settings.SaveCustomPhaseTemplate(template);
         }
 
         private void RemoveCustomPhaseTemplate(string name)
         {
-            var templates = Mod.s_Settings.CustomPhaseTemplates;
-            int index = templates.FindIndex(template => template.name == name);
-            if (index < 0)
-            {
-                Mod.s_Log.Warn($"Could not find custom phase template '{name}' to remove.");
-                return;
-            }
-            templates.RemoveAt(index);
-            if (Mod.s_Settings.DefaultCustomPhaseTemplateName == name)
-                Mod.s_Settings.DefaultCustomPhaseTemplate = CustomPhaseTemplate.Default;
-            Mod.s_Settings.Apply();
+            Mod.s_Settings.RemoveCustomPhaseTemplate(name);
         }
     }
 }

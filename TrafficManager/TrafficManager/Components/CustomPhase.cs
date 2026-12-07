@@ -1,12 +1,13 @@
+using System;
 using Colossal.Serialization.Entities;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.Mathematics;
 
 namespace TrafficManager.Components
 {
     public struct CustomPhase : IBufferElementData, ISerializable
     {
+        [Flags]
         public enum Options : uint
         {
             LinkedWithNextPhase = 1 << 0,
@@ -35,31 +36,6 @@ namespace TrafficManager.Components
         public FixedString64Bytes m_Name;
         public FixedString64Bytes m_BindTemplate;
 
-        public void Serialize<TWriter>(TWriter writer)
-            where TWriter : IWriter
-        {
-            ushort schemaVersion = 1;
-            writer.Write(schemaVersion);
-
-            writer.Write(m_TurnsSinceLastRun);
-            writer.Write(m_CarLaneOccupied);
-            writer.Write(m_TrackLaneOccupied);
-            writer.Write(m_PedestrianLaneOccupied);
-            writer.Write(m_WeightedWaiting);
-            writer.Write(m_Priority);
-            writer.Write((uint)m_Options);
-            writer.Write(m_MinimumDuration);
-            writer.Write(m_MaximumDuration);
-            writer.Write(m_TargetDurationMultiplier);
-            writer.Write(m_TurnsSinceLastRunExponent);
-            writer.Write(m_CarLaneOccupiedMultiplier);
-            writer.Write(m_TrackLaneOccupiedMultiplier);
-            writer.Write(m_PedestrianLaneOccupiedMultiplier);
-            writer.Write(m_WeightedWaitingMultiplier);
-            writer.Write(m_Name.ToString());
-            writer.Write(m_BindTemplate.ToString());
-        }
-
         public void Deserialize<TReader>(TReader reader)
             where TReader : IReader
         {
@@ -85,6 +61,31 @@ namespace TrafficManager.Components
             m_Name = name;
             reader.Read(out string bindTemplate);
             m_BindTemplate = bindTemplate;
+        }
+
+        public void Serialize<TWriter>(TWriter writer)
+            where TWriter : IWriter
+        {
+            ushort schemaVersion = 1;
+            writer.Write(schemaVersion);
+
+            writer.Write(m_TurnsSinceLastRun);
+            writer.Write(m_CarLaneOccupied);
+            writer.Write(m_TrackLaneOccupied);
+            writer.Write(m_PedestrianLaneOccupied);
+            writer.Write(m_WeightedWaiting);
+            writer.Write(m_Priority);
+            writer.Write((uint)m_Options);
+            writer.Write(m_MinimumDuration);
+            writer.Write(m_MaximumDuration);
+            writer.Write(m_TargetDurationMultiplier);
+            writer.Write(m_TurnsSinceLastRunExponent);
+            writer.Write(m_CarLaneOccupiedMultiplier);
+            writer.Write(m_TrackLaneOccupiedMultiplier);
+            writer.Write(m_PedestrianLaneOccupiedMultiplier);
+            writer.Write(m_WeightedWaitingMultiplier);
+            writer.Write(m_Name.ToString());
+            writer.Write(m_BindTemplate.ToString());
         }
     }
 }

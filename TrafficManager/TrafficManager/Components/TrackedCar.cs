@@ -1,8 +1,3 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Colossal.Serialization.Entities;
 using Unity.Entities;
 
@@ -13,6 +8,15 @@ namespace TrafficManager.Components
         public Entity m_TrafficLightMember;
         public Entity m_SubLane;
 
+        public void Deserialize<TReader>(TReader reader)
+            where TReader : IReader
+        {
+            reader.Read(out ushort schemaVersion);
+
+            reader.Read(out m_TrafficLightMember);
+            reader.Read(out m_SubLane);
+        }
+
         public void Serialize<TWriter>(TWriter writer)
             where TWriter : IWriter
         {
@@ -21,15 +25,6 @@ namespace TrafficManager.Components
 
             writer.Write(m_TrafficLightMember);
             writer.Write(m_SubLane);
-        }
-
-        public void Deserialize<TReader>(TReader reader)
-            where TReader : IReader
-        {
-            reader.Read(out ushort schemaVersion);
-
-            reader.Read(out m_TrafficLightMember);
-            reader.Read(out m_SubLane);
         }
     }
 }

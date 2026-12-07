@@ -1,5 +1,11 @@
+import TrafficLightToolIcon from './mod/traffic-light-tool-icon'
+import RoadRuleToolIcon from './mod/road-rule-tool-icon'
+
 import {
-  TrafficLightToolState,
+  triggerSetRoadRuleToolState,
+  useGetRoadRuleToolStateValue,
+} from 'cmds/road-rule-tool'
+import {
   triggerSetTrafficLightToolState,
   useGetTrafficLightToolStateValue,
 } from 'cmds/traffic-light-tool'
@@ -7,10 +13,12 @@ import { BasePage } from 'components/base/base-page'
 import BaseTipArea from 'components/base/base-tip-area'
 import { Button } from 'cs2/ui'
 import { useTranslate } from 'hooks/translate'
-import TrafficLightToolIcon from './mod/traffic-light-tool-icon'
+import { TrafficLightToolState } from 'enums/traffic-light-tool'
+import { RoadRuleToolState } from 'enums/road-rule-tool'
 
 export default function ToolButtonPage() {
   const trafficLightToolState = useGetTrafficLightToolStateValue()
+  const roadRuleToolState = useGetRoadRuleToolStateValue()
   const { t } = useTranslate()
 
   return (
@@ -39,7 +47,10 @@ export default function ToolButtonPage() {
             padding: '0.5em',
           }}
         >
-          <BaseTipArea position='right' tooltip={t('Shared.TrafficLightTool')}>
+          <BaseTipArea
+            position='bottom-start'
+            tooltip={t('Shared.TrafficLightTool')}
+          >
             <Button
               onSelect={() => {
                 if (trafficLightToolState !== TrafficLightToolState.Disabled) {
@@ -59,6 +70,27 @@ export default function ToolButtonPage() {
               variant='round'
             >
               <TrafficLightToolIcon />
+            </Button>
+          </BaseTipArea>
+          <BaseTipArea
+            position='bottom-start'
+            tooltip={t('Shared.RoadRuleTool')}
+          >
+            <Button
+              onSelect={() =>
+                triggerSetRoadRuleToolState(
+                  roadRuleToolState === RoadRuleToolState.Disabled
+                    ? RoadRuleToolState.EditLaneGroup
+                    : RoadRuleToolState.Disabled,
+                )
+              }
+              style={{
+                padding: '0.1em',
+                backgroundColor: 'var(--panelColorDark)',
+              }}
+              variant='round'
+            >
+              <RoadRuleToolIcon />
             </Button>
           </BaseTipArea>
         </div>

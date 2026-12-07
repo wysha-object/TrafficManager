@@ -1,9 +1,9 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using cohtml.Net;
 using Colossal.UI.Binding;
+using TrafficManager.Components;
+using TrafficManager.Extensions;
 using TrafficManager.Utils;
 using Unity.Collections;
 using Unity.Entities;
@@ -11,16 +11,40 @@ using Unity.Mathematics;
 
 namespace TrafficManager.Models.UI
 {
-    public static partial class UITypes
+    public partial class UITypes
     {
         public struct TrafficLightEdge : IJsonReadable, IJsonWritable, IEquatable<TrafficLightEdge>
         {
-            public bool perLane;
-            public Entity memberEntity;
-            public Entity edgeEntity;
-            public SignalMasks signals;
-            public float3 position;
-            public float width;
+            private bool perLane;
+            private Entity memberEntity;
+            private Entity edgeEntity;
+            private SignValues<SignalMask> signals;
+            private float3 position;
+            private float width;
+
+            public Entity Member => memberEntity;
+            public Entity Edge => edgeEntity;
+
+            public void ReadFrom(NodeEdgeGroupMasks nodeEdgeGroupMasks, Entity memberEntity, float3 position, float width)
+            {
+                this.perLane = nodeEdgeGroupMasks.m_Options.HasFlag(NodeEdgeGroupMasks.Options.PerLane);
+                this.memberEntity = memberEntity;
+                this.edgeEntity = nodeEdgeGroupMasks.m_Edge;
+                this.signals.ReadFrom(nodeEdgeGroupMasks.m_GroupMasks, (ref value, source) => value.ReadFromGroupMask(source));
+                this.position = position;
+                this.width = width;
+            }
+
+            public void ReadFrom(Models.SignValues<int> count)
+            {
+                this.signals.ReadFrom(count, (ref value, source) => value.ReadFromCount(source));
+            }
+
+            public void ApplyTo(ref NodeEdgeGroupMasks target)
+            {
+                target.m_Options = perLane ? (target.m_Options | NodeEdgeGroupMasks.Options.PerLane) : (target.m_Options & ~NodeEdgeGroupMasks.Options.PerLane);
+                signals.ApplyTo(ref target.m_GroupMasks, (value, ref target) => value.ApplyTo(ref target));
+            }
 
             public void Read(IJsonReader reader)
             {
@@ -91,11 +115,34 @@ namespace TrafficManager.Models.UI
 
         public struct TrafficLightLane : IJsonReadable, IJsonWritable, IEquatable<TrafficLightLane>
         {
-            public Entity memberEntity;
-            public Entity edgeEntity;
-            public Entity subLaneEntity;
-            public SignalMasks signals;
-            public float3 position;
+            private Entity memberEntity;
+            private Entity edgeEntity;
+            private Entity subLaneEntity;
+            private SignValues<SignalMask> signals;
+            private float3 position;
+
+            public Entity Member => memberEntity;
+            public Entity Edge => edgeEntity;
+            public Entity SubLane => subLaneEntity;
+
+            public void ReadFrom(NodeSubLaneGroupMasks nodeSubLaneGroupMasks, Entity memberEntity, float3 position)
+            {
+                this.memberEntity = memberEntity;
+                this.edgeEntity = nodeSubLaneGroupMasks.m_Edge;
+                this.subLaneEntity = nodeSubLaneGroupMasks.m_SubLane;
+                this.signals.ReadFrom(nodeSubLaneGroupMasks.m_GroupMasks, (ref value, source) => value.ReadFromGroupMask(source));
+                this.position = position;
+            }
+
+            public void ReadFrom(Models.SignValues<int> count)
+            {
+                this.signals.ReadFrom(count, (ref value, source) => value.ReadFromCount(source));
+            }
+
+            public void ApplyTo(ref NodeSubLaneGroupMasks target)
+            {
+                signals.ApplyTo(ref target.m_GroupMasks, (value, ref target) => value.ApplyTo(ref target));
+            }
 
             public void Read(IJsonReader reader)
             {
@@ -159,186 +206,25 @@ namespace TrafficManager.Models.UI
             }
         }
 
-        public struct SignalMasks : IJsonReadable, IJsonWritable, IEquatable<SignalMasks>
-        {
-            public TurnSignalMasks car;
-
-            public TurnSignalMasks track;
-
-            public SignalMask pedestrian;
-
-            public void Read(IJsonReader reader)
-            {
-                reader.ReadMapBegin();
-                reader.ReadProperty(nameof(car));
-                reader.Read(out car);
-                reader.ReadProperty(nameof(track));
-                reader.Read(out track);
-                reader.ReadProperty(nameof(pedestrian));
-                reader.Read(out pedestrian);
-                reader.ReadMapEnd();
-            }
-
-            public void Write(IJsonWriter writer)
-            {
-                writer.TypeBegin(GetType().FullName);
-                writer.PropertyName(nameof(car));
-                writer.Write(car);
-                writer.PropertyName(nameof(track));
-                writer.Write(track);
-                writer.PropertyName(nameof(pedestrian));
-                writer.Write(pedestrian);
-                writer.TypeEnd();
-            }
-
-            public bool Equals(SignalMasks other)
-            {
-                return car.Equals(other.car) && track.Equals(other.track) && pedestrian.Equals(other.pedestrian);
-            }
-
-            public override bool Equals(object obj)
-            {
-                return obj is SignalMasks signals && Equals(signals);
-            }
-
-            public override int GetHashCode()
-            {
-                return HashCode.Combine(car, track, pedestrian);
-            }
-
-            public static implicit operator GroupMasks(SignalMasks signalMasks)
-            {
-                return new GroupMasks
-                {
-                    m_Car = signalMasks.car,
-                    m_Track = signalMasks.track,
-                    m_Pedestrian = GroupMaskUtils.ToUshort(signalMasks.pedestrian.signals),
-                };
-            }
-
-            public static implicit operator SignalMasks(GroupMasks groupMasks)
-            {
-                return new SignalMasks
-                {
-                    car = groupMasks.m_Car,
-                    track = groupMasks.m_Track,
-                    pedestrian = new SignalMask { signals = GroupMaskUtils.ToArray(groupMasks.m_Pedestrian) },
-                };
-            }
-
-            public static bool operator ==(SignalMasks left, SignalMasks right)
-            {
-                return left.Equals(right);
-            }
-
-            public static bool operator !=(SignalMasks left, SignalMasks right)
-            {
-                return !(left == right);
-            }
-        }
-
-        public struct TurnSignalMasks : IJsonReadable, IJsonWritable, IEquatable<TurnSignalMasks>
-        {
-            public SignalMask straight;
-
-            public SignalMask left;
-
-            public SignalMask right;
-
-            public SignalMask uTurnLeft;
-
-            public SignalMask uTurnRight;
-
-            public void Read(IJsonReader reader)
-            {
-                reader.ReadMapBegin();
-                reader.ReadProperty(nameof(straight));
-                reader.Read(out straight);
-                reader.ReadProperty(nameof(left));
-                reader.Read(out left);
-                reader.ReadProperty(nameof(right));
-                reader.Read(out right);
-                reader.ReadProperty(nameof(uTurnLeft));
-                reader.Read(out uTurnLeft);
-                reader.ReadProperty(nameof(uTurnRight));
-                reader.Read(out uTurnRight);
-                reader.ReadMapEnd();
-            }
-
-            public void Write(IJsonWriter writer)
-            {
-                writer.TypeBegin(GetType().FullName);
-                writer.PropertyName(nameof(straight));
-                writer.Write(straight);
-                writer.PropertyName(nameof(left));
-                writer.Write(left);
-                writer.PropertyName(nameof(right));
-                writer.Write(right);
-                writer.PropertyName(nameof(uTurnLeft));
-                writer.Write(uTurnLeft);
-                writer.PropertyName(nameof(uTurnRight));
-                writer.Write(uTurnRight);
-                writer.TypeEnd();
-            }
-
-            public bool Equals(TurnSignalMasks other)
-            {
-                return straight.Equals(other.straight)
-                    && left.Equals(other.left)
-                    && right.Equals(other.right)
-                    && uTurnLeft.Equals(other.uTurnLeft)
-                    && uTurnRight.Equals(other.uTurnRight);
-            }
-
-            public override bool Equals(object obj)
-            {
-                return obj is TurnSignalMasks signals && Equals(signals);
-            }
-
-            public override int GetHashCode()
-            {
-                return HashCode.Combine(straight, left, right, uTurnLeft, uTurnRight);
-            }
-
-            public static implicit operator GroupMasks.TurnMasks(TurnSignalMasks turnSignalMasks)
-            {
-                return new GroupMasks.TurnMasks
-                {
-                    m_Straight = GroupMaskUtils.ToUshort(turnSignalMasks.straight.signals),
-                    m_Left = GroupMaskUtils.ToUshort(turnSignalMasks.left.signals),
-                    m_Right = GroupMaskUtils.ToUshort(turnSignalMasks.right.signals),
-                    m_UTurnLeft = GroupMaskUtils.ToUshort(turnSignalMasks.uTurnLeft.signals),
-                    m_UTurnRight = GroupMaskUtils.ToUshort(turnSignalMasks.uTurnRight.signals),
-                };
-            }
-
-            public static implicit operator TurnSignalMasks(GroupMasks.TurnMasks turnMasks)
-            {
-                return new TurnSignalMasks
-                {
-                    straight = new SignalMask { signals = GroupMaskUtils.ToArray(turnMasks.m_Straight) },
-                    left = new SignalMask { signals = GroupMaskUtils.ToArray(turnMasks.m_Left) },
-                    right = new SignalMask { signals = GroupMaskUtils.ToArray(turnMasks.m_Right) },
-                    uTurnLeft = new SignalMask { signals = GroupMaskUtils.ToArray(turnMasks.m_UTurnLeft) },
-                    uTurnRight = new SignalMask { signals = GroupMaskUtils.ToArray(turnMasks.m_UTurnRight) },
-                };
-            }
-
-            public static bool operator ==(TurnSignalMasks left, TurnSignalMasks right)
-            {
-                return left.Equals(right);
-            }
-
-            public static bool operator !=(TurnSignalMasks left, TurnSignalMasks right)
-            {
-                return !(left == right);
-            }
-        }
-
         public struct SignalMask : IJsonReadable, IJsonWritable, IEquatable<SignalMask>
         {
-            public int count;
-            public bool[] signals;
+            private int count;
+            private bool[] signals;
+
+            public void ReadFromGroupMask(ushort groupMask)
+            {
+                signals = MaskUtils.ToArray(groupMask);
+            }
+
+            public void ReadFromCount(int count)
+            {
+                this.count = count;
+            }
+
+            public void ApplyTo(ref ushort groupMask)
+            {
+                groupMask = MaskUtils.ToUshort(signals);
+            }
 
             public void Read(IJsonReader reader)
             {
@@ -388,14 +274,36 @@ namespace TrafficManager.Models.UI
 
         public struct TrafficLightGroup : IJsonReadable, IJsonWritable, IEquatable<TrafficLightGroup>
         {
-            public Entity entity;
-            public string name;
-            public int currentPhaseIndex;
-            public int manualPhaseIndex;
-            public int timer;
-            public int targetDuration;
-            public float passedCarCount;
-            public bool endPhasePrematurely;
+            private Entity entity;
+            private string name;
+            private int currentPhaseIndex;
+            private int manualPhaseIndex;
+            private int timer;
+            private int targetDuration;
+            private float passedCarCount;
+            private bool endPhasePrematurely;
+
+            public string Name => name;
+
+            public void ReadFrom(Entity entity, string name, Components.TrafficLightGroup source)
+            {
+                this.entity = entity;
+                this.name = name;
+                currentPhaseIndex = source.m_CurrentSignalGroup - 1;
+                manualPhaseIndex = source.m_ManualSignalGroup - 1;
+                timer = source.m_Timer;
+                targetDuration = source.m_TargetDuration;
+                passedCarCount = math.csum(source.m_PassedCarCount) / 4;
+                endPhasePrematurely = source.m_Options.HasFlag(Components.TrafficLightGroup.Options.EndPhasePrematurely);
+            }
+
+            public void ApplyTo(ref Components.TrafficLightGroup target)
+            {
+                target.m_ManualSignalGroup = (byte)(manualPhaseIndex + 1);
+                target.m_Options = endPhasePrematurely
+                    ? (target.m_Options | Components.TrafficLightGroup.Options.EndPhasePrematurely)
+                    : (target.m_Options & ~Components.TrafficLightGroup.Options.EndPhasePrematurely);
+            }
 
             public void Read(IJsonReader reader)
             {
@@ -483,26 +391,94 @@ namespace TrafficManager.Models.UI
         public struct CustomPhase : IJsonReadable, IJsonWritable, IEquatable<CustomPhase>
         {
             // 模拟数据
-            public uint turnsSinceLastRun;
-            public uint carLaneOccupied;
-            public uint trackLaneOccupied;
-            public uint pedestrianLaneOccupied;
-            public float weightedWaiting;
-            public int priority;
+            private int turnsSinceLastRun;
+            private int carLaneOccupied;
+            private int trackLaneOccupied;
+            private int pedestrianLaneOccupied;
+            private float weightedWaiting;
+            private int priority;
 
             // 配置
-            public bool linkedWithNextPhase;
-            public bool bindWithTemplate;
-            public uint minimumDuration;
-            public uint maximumDuration;
-            public float targetDurationMultiplier;
-            public float turnsSinceLastRunExponent;
-            public float carLaneOccupiedMultiplier;
-            public float trackLaneOccupiedMultiplier;
-            public float pedestrianLaneOccupiedMultiplier;
-            public float weightedWaitingMultiplier;
-            public string name;
-            public string bindTemplate;
+            private bool linkedWithNextPhase;
+            private bool bindWithTemplate;
+            private int minimumDuration;
+            private int maximumDuration;
+            private float targetDurationMultiplier;
+            private float turnsSinceLastRunExponent;
+            private float carLaneOccupiedMultiplier;
+            private float trackLaneOccupiedMultiplier;
+            private float pedestrianLaneOccupiedMultiplier;
+            private float weightedWaitingMultiplier;
+            private string name;
+            private string bindTemplate;
+
+            public void ReadFrom(Components.CustomPhase source)
+            {
+                turnsSinceLastRun = source.m_TurnsSinceLastRun;
+                carLaneOccupied = source.m_CarLaneOccupied;
+                trackLaneOccupied = source.m_TrackLaneOccupied;
+                pedestrianLaneOccupied = source.m_PedestrianLaneOccupied;
+                weightedWaiting = source.m_WeightedWaiting;
+                priority = source.m_Priority;
+                linkedWithNextPhase = source.m_Options.HasFlag(Components.CustomPhase.Options.LinkedWithNextPhase);
+                bindWithTemplate = source.m_Options.HasFlag(Components.CustomPhase.Options.BindWithTemplate);
+                minimumDuration = source.m_MinimumDuration;
+                maximumDuration = source.m_MaximumDuration;
+                targetDurationMultiplier = source.m_TargetDurationMultiplier;
+                turnsSinceLastRunExponent = source.m_TurnsSinceLastRunExponent;
+                carLaneOccupiedMultiplier = source.m_CarLaneOccupiedMultiplier;
+                trackLaneOccupiedMultiplier = source.m_TrackLaneOccupiedMultiplier;
+                pedestrianLaneOccupiedMultiplier = source.m_PedestrianLaneOccupiedMultiplier;
+                weightedWaitingMultiplier = source.m_WeightedWaitingMultiplier;
+                name = source.m_Name.ToString();
+                bindTemplate = source.m_BindTemplate.ToString();
+            }
+
+            public void ReadFrom(CustomPhaseTemplate source)
+            {
+                name = source.m_Name.ToString();
+                minimumDuration = source.m_MinimumDuration;
+                maximumDuration = source.m_MaximumDuration;
+                targetDurationMultiplier = source.m_TargetDurationMultiplier;
+                turnsSinceLastRunExponent = source.m_TurnsSinceLastRunExponent;
+                carLaneOccupiedMultiplier = source.m_CarLaneOccupiedMultiplier;
+                trackLaneOccupiedMultiplier = source.m_TrackLaneOccupiedMultiplier;
+                pedestrianLaneOccupiedMultiplier = source.m_PedestrianLaneOccupiedMultiplier;
+                weightedWaitingMultiplier = source.m_WeightedWaitingMultiplier;
+            }
+
+            public void ApplyTo(ref Components.CustomPhase target)
+            {
+                target.m_Options = linkedWithNextPhase
+                    ? (target.m_Options | Components.CustomPhase.Options.LinkedWithNextPhase)
+                    : (target.m_Options & ~Components.CustomPhase.Options.LinkedWithNextPhase);
+                target.m_Options = bindWithTemplate
+                    ? (target.m_Options | Components.CustomPhase.Options.BindWithTemplate)
+                    : (target.m_Options & ~Components.CustomPhase.Options.BindWithTemplate);
+                target.m_MinimumDuration = (ushort)math.clamp(minimumDuration, 0, ushort.MaxValue);
+                target.m_MaximumDuration = (ushort)math.clamp(maximumDuration, 0, ushort.MaxValue);
+                target.m_TargetDurationMultiplier = targetDurationMultiplier;
+                target.m_TurnsSinceLastRunExponent = turnsSinceLastRunExponent;
+                target.m_CarLaneOccupiedMultiplier = carLaneOccupiedMultiplier;
+                target.m_TrackLaneOccupiedMultiplier = trackLaneOccupiedMultiplier;
+                target.m_PedestrianLaneOccupiedMultiplier = pedestrianLaneOccupiedMultiplier;
+                target.m_WeightedWaitingMultiplier = weightedWaitingMultiplier;
+                target.m_Name = name;
+                target.m_BindTemplate = bindTemplate;
+            }
+
+            public void ApplyTo(ref CustomPhaseTemplate target)
+            {
+                target.m_MinimumDuration = (ushort)math.clamp(minimumDuration, 0, ushort.MaxValue);
+                target.m_MaximumDuration = (ushort)math.clamp(maximumDuration, 0, ushort.MaxValue);
+                target.m_TargetDurationMultiplier = targetDurationMultiplier;
+                target.m_TurnsSinceLastRunExponent = turnsSinceLastRunExponent;
+                target.m_CarLaneOccupiedMultiplier = carLaneOccupiedMultiplier;
+                target.m_TrackLaneOccupiedMultiplier = trackLaneOccupiedMultiplier;
+                target.m_PedestrianLaneOccupiedMultiplier = pedestrianLaneOccupiedMultiplier;
+                target.m_WeightedWaitingMultiplier = weightedWaitingMultiplier;
+                target.m_Name = bindTemplate;
+            }
 
             public void Read(IJsonReader reader)
             {
@@ -637,57 +613,6 @@ namespace TrafficManager.Models.UI
                 hash.Add(name);
                 hash.Add(bindTemplate);
                 return hash.ToHashCode();
-            }
-
-            public static implicit operator Components.CustomPhase(CustomPhase customPhase)
-            {
-                return new Components.CustomPhase
-                {
-                    m_TurnsSinceLastRun = (ushort)customPhase.turnsSinceLastRun,
-                    m_CarLaneOccupied = (ushort)customPhase.carLaneOccupied,
-                    m_TrackLaneOccupied = (ushort)customPhase.trackLaneOccupied,
-                    m_PedestrianLaneOccupied = (ushort)customPhase.pedestrianLaneOccupied,
-                    m_WeightedWaiting = customPhase.weightedWaiting,
-                    m_Priority = customPhase.priority,
-                    m_Options =
-                        (customPhase.linkedWithNextPhase ? Components.CustomPhase.Options.LinkedWithNextPhase : 0)
-                        | (customPhase.bindWithTemplate ? Components.CustomPhase.Options.BindWithTemplate : 0),
-                    m_MinimumDuration = (ushort)customPhase.minimumDuration,
-                    m_MaximumDuration = (ushort)customPhase.maximumDuration,
-                    m_TargetDurationMultiplier = customPhase.targetDurationMultiplier,
-                    m_TurnsSinceLastRunExponent = customPhase.turnsSinceLastRunExponent,
-                    m_CarLaneOccupiedMultiplier = customPhase.carLaneOccupiedMultiplier,
-                    m_TrackLaneOccupiedMultiplier = customPhase.trackLaneOccupiedMultiplier,
-                    m_PedestrianLaneOccupiedMultiplier = customPhase.pedestrianLaneOccupiedMultiplier,
-                    m_WeightedWaitingMultiplier = customPhase.weightedWaitingMultiplier,
-                    m_Name = new FixedString64Bytes(customPhase.name),
-                    m_BindTemplate = new FixedString64Bytes(customPhase.bindTemplate),
-                };
-            }
-
-            public static implicit operator CustomPhase(Components.CustomPhase customPhase)
-            {
-                return new CustomPhase
-                {
-                    turnsSinceLastRun = customPhase.m_TurnsSinceLastRun,
-                    carLaneOccupied = customPhase.m_CarLaneOccupied,
-                    trackLaneOccupied = customPhase.m_TrackLaneOccupied,
-                    pedestrianLaneOccupied = customPhase.m_PedestrianLaneOccupied,
-                    weightedWaiting = customPhase.m_WeightedWaiting,
-                    priority = customPhase.m_Priority,
-                    linkedWithNextPhase = (customPhase.m_Options & Components.CustomPhase.Options.LinkedWithNextPhase) != 0,
-                    bindWithTemplate = (customPhase.m_Options & Components.CustomPhase.Options.BindWithTemplate) != 0,
-                    minimumDuration = customPhase.m_MinimumDuration,
-                    maximumDuration = customPhase.m_MaximumDuration,
-                    targetDurationMultiplier = customPhase.m_TargetDurationMultiplier,
-                    turnsSinceLastRunExponent = customPhase.m_TurnsSinceLastRunExponent,
-                    carLaneOccupiedMultiplier = customPhase.m_CarLaneOccupiedMultiplier,
-                    trackLaneOccupiedMultiplier = customPhase.m_TrackLaneOccupiedMultiplier,
-                    pedestrianLaneOccupiedMultiplier = customPhase.m_PedestrianLaneOccupiedMultiplier,
-                    weightedWaitingMultiplier = customPhase.m_WeightedWaitingMultiplier,
-                    name = customPhase.m_Name.ToString(),
-                    bindTemplate = customPhase.m_BindTemplate.ToString(),
-                };
             }
 
             public static bool operator ==(CustomPhase left, CustomPhase right)

@@ -1,5 +1,4 @@
 import {
-  TrafficLightToolState,
   useGetCustomPhasesValue,
   useGetTrafficLightToolSelectedPhaseIndexValue,
   useGetTrafficLightToolStateValue,
@@ -11,6 +10,7 @@ import type { TrafficLightGroup } from 'types/traffic-light-tool'
 import AdjustmentsSection from './mod/adjustments-section'
 import StatisticsSection from './mod/statistics-section'
 import TemplateSection from './mod/template-section'
+import { TrafficLightToolState } from 'enums/traffic-light-tool'
 
 export default function PhaseEditorPage(props: { group: TrafficLightGroup }) {
   const phases = useGetCustomPhasesValue()
@@ -42,7 +42,9 @@ export default function PhaseEditorPage(props: { group: TrafficLightGroup }) {
               })}
         </div>
       }
-      style={{ width: '30em' }}
+      style={{
+        width: 'var(--traffic-manager-right-page-width)',
+      }}
     >
       <div
         style={{

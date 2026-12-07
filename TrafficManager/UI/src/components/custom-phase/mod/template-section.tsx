@@ -89,10 +89,10 @@ function TemplateContent(props: TemplateSectionProps) {
             <Button
               disabled={props.phase.bindTemplate.trim() === ''}
               onSelect={() =>
-                triggerSaveCustomPhaseTemplate(
-                  props.index,
-                  props.phase.bindTemplate,
-                )
+                triggerSaveCustomPhaseTemplate({
+                  ...props.phase,
+                  bindTemplate: props.phase.bindTemplate,
+                })
               }
               style={{ width: '100%' }}
               variant='flat'
@@ -197,7 +197,12 @@ function TemplateContent(props: TemplateSectionProps) {
         <div style={{ display: 'flex', gap: '1em' }}>
           <Button
             disabled={!canSave}
-            onSelect={() => triggerSaveCustomPhaseTemplate(props.index, name)}
+            onSelect={() =>
+              triggerSaveCustomPhaseTemplate({
+                ...props.phase,
+                bindTemplate: name,
+              })
+            }
             style={{ flex: '1 1 0' }}
             variant='flat'
           >
@@ -206,7 +211,10 @@ function TemplateContent(props: TemplateSectionProps) {
           <Button
             disabled={!canSave}
             onSelect={() => {
-              triggerSaveCustomPhaseTemplate(props.index, name)
+              triggerSaveCustomPhaseTemplate({
+                ...props.phase,
+                bindTemplate: name,
+              })
               triggerUpdateCustomPhase(props.index, {
                 ...props.phase,
                 bindTemplate: name,

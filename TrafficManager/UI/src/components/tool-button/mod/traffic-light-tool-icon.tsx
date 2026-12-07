@@ -1,4 +1,4 @@
-import TrafficLightToolSvg from 'assets/images/mod-button/traffic-light-tool.svg'
+import TrafficLightToolSvg from 'assets/images/tool-button/traffic-light-tool.svg'
 
 export default function TrafficLightToolIcon(
   props: React.SVGProps<SVGSVGElement>,

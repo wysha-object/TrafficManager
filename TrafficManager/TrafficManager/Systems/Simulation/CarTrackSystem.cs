@@ -1,11 +1,5 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using Game;
 using Game.Common;
-using Game.Net;
 using Game.Tools;
 using Game.Vehicles;
 using TrafficManager.Components;
@@ -21,6 +15,21 @@ namespace TrafficManager.Systems.Simulation
         private EntityQuery m_CustomTrafficLightsQuery;
         private EntityQuery m_TrackedCarQuery;
 
+        protected override void OnUpdate()
+        {
+            JobHandle deps = Dependency;
+
+            JobHandle startTrackingDeps = ScheduleStartTrackingJob(new JobHandle(), m_EndFrameBarrier.CreateCommandBuffer());
+            var needIncrementList = new NativeList<Entity>(m_TrackedCarQuery.CalculateEntityCount(), Allocator.TempJob);
+            deps = ScheduleCarTrackJob(new JobHandle(), m_EndFrameBarrier.CreateCommandBuffer(), needIncrementList);
+            deps = SchedulePassedCountIncrementJob(deps, needIncrementList);
+            needIncrementList.Dispose(deps);
+
+            deps = JobHandle.CombineDependencies(startTrackingDeps, deps);
+            m_EndFrameBarrier.AddJobHandleForProducer(deps);
+            Dependency = deps;
+        }
+
         protected override void OnCreate()
         {
             base.OnCreate();
@@ -35,21 +44,6 @@ namespace TrafficManager.Systems.Simulation
                     None = [ComponentType.ReadOnly<Deleted>(), ComponentType.ReadOnly<Temp>()],
                 }
             );
-        }
-
-        protected override void OnUpdate()
-        {
-            JobHandle deps;
-
-            JobHandle startTrackingDeps = ScheduleStartTrackingJob(new JobHandle(), m_EndFrameBarrier.CreateCommandBuffer());
-            var needIncrementList = new NativeList<Entity>(m_TrackedCarQuery.CalculateEntityCount(), Allocator.TempJob);
-            deps = ScheduleCarTrackJob(new JobHandle(), m_EndFrameBarrier.CreateCommandBuffer(), needIncrementList);
-            deps = SchedulePassedCountIncrementJob(deps, needIncrementList);
-            needIncrementList.Dispose(deps);
-
-            deps = JobHandle.CombineDependencies(startTrackingDeps, deps);
-            m_EndFrameBarrier.AddJobHandleForProducer(deps);
-            Dependency = deps;
         }
     }
 }

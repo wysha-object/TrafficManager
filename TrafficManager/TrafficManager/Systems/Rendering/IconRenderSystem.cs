@@ -3,7 +3,6 @@ using System.IO;
 using Game;
 using Game.Notifications;
 using Game.Prefabs;
-using Unity.Collections;
 using Unity.Entities;
 using UnityEngine;
 
@@ -80,6 +79,32 @@ namespace TrafficManager.Systems.Rendering
             }
         }
 
+        protected override void OnUpdate()
+        {
+            var iconCommandBuffer = m_IconCommandSystem.CreateCommandBuffer();
+            foreach (var iconItem in m_prevIconItemList)
+            {
+                if (m_IconPrefabMap.TryGetValue(iconItem.m_Icon, out var prefab) && m_PrefabSystem.TryGetEntity(prefab, out var prefabEntity) && !m_IconItemList.Contains(iconItem))
+                {
+                    iconCommandBuffer.Remove(iconItem.m_Owner, prefabEntity);
+                }
+            }
+            foreach (var iconItem in m_IconItemList)
+            {
+                if (
+                    m_IconPrefabMap.TryGetValue(iconItem.m_Icon, out var prefab)
+                    && m_PrefabSystem.TryGetEntity(prefab, out var prefabEntity)
+                    && m_IconInfoMap.TryGetValue(iconItem.m_Icon, out var iconInfo)
+                )
+                {
+                    iconCommandBuffer.Add(iconItem.m_Owner, prefabEntity, clusterLayer: iconInfo.m_ClusterLayer);
+                }
+            }
+            m_prevIconItemList.Clear();
+            m_prevIconItemList.AddRange(m_IconItemList);
+            m_IconItemList.Clear();
+        }
+
         protected override void OnCreate()
         {
             base.OnCreate();
@@ -111,32 +136,6 @@ namespace TrafficManager.Systems.Rendering
             };
 
             CreateIcons();
-        }
-
-        protected override void OnUpdate()
-        {
-            var iconCommandBuffer = m_IconCommandSystem.CreateCommandBuffer();
-            foreach (var iconItem in m_prevIconItemList)
-            {
-                if (m_IconPrefabMap.TryGetValue(iconItem.m_Icon, out var prefab) && m_PrefabSystem.TryGetEntity(prefab, out var prefabEntity) && !m_IconItemList.Contains(iconItem))
-                {
-                    iconCommandBuffer.Remove(iconItem.m_Owner, prefabEntity);
-                }
-            }
-            foreach (var iconItem in m_IconItemList)
-            {
-                if (
-                    m_IconPrefabMap.TryGetValue(iconItem.m_Icon, out var prefab)
-                    && m_PrefabSystem.TryGetEntity(prefab, out var prefabEntity)
-                    && m_IconInfoMap.TryGetValue(iconItem.m_Icon, out var iconInfo)
-                )
-                {
-                    iconCommandBuffer.Add(iconItem.m_Owner, prefabEntity, clusterLayer: iconInfo.m_ClusterLayer);
-                }
-            }
-            m_prevIconItemList.Clear();
-            m_prevIconItemList.AddRange(m_IconItemList);
-            m_IconItemList.Clear();
         }
     }
 }

@@ -1,19 +1,12 @@
-using Colossal.Mathematics;
 using Game;
 using Game.Common;
 using Game.Net;
-using Game.Objects;
-using Game.Prefabs;
 using Game.Simulation;
 using Game.Tools;
 using HarmonyLib;
 using TrafficManager.Components;
-using Unity.Burst;
-using Unity.Burst.Intrinsics;
-using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
-using Unity.Mathematics;
 
 namespace TrafficManager.Systems.Simulation
 {
@@ -23,11 +16,16 @@ namespace TrafficManager.Systems.Simulation
 
         private EntityQuery m_TrafficLightQuery;
 
-        private TrafficLightSystem m_TrafficLightSystem;
-
         public override int GetUpdateInterval(SystemUpdatePhase phase)
         {
             return 4;
+        }
+
+        protected override void OnUpdate()
+        {
+            JobHandle deps = Dependency;
+            deps = ScheduleUpdateTrafficLightMemberJob(new JobHandle());
+            Dependency = deps;
         }
 
         protected override void OnCreate()
@@ -42,33 +40,6 @@ namespace TrafficManager.Systems.Simulation
                 }
             );
             RequireForUpdate(m_TrafficLightQuery);
-
-            m_TrafficLightSystem = World.GetOrCreateSystemManaged<TrafficLightSystem>();
-            var trafficLightSystemT = Traverse.Create(m_TrafficLightSystem);
-            trafficLightSystemT
-                .Field("m_TrafficLightQuery")
-                .SetValue(
-                    GetEntityQuery(
-                        new EntityQueryDesc
-                        {
-                            All = [ComponentType.ReadWrite<TrafficLights>(), ComponentType.ReadOnly<UpdateFrame>()],
-                            None =
-                            [
-                                ComponentType.ReadOnly<Deleted>(),
-                                ComponentType.ReadOnly<Destroyed>(),
-                                ComponentType.ReadOnly<Temp>(),
-                                ComponentType.ReadOnly<TrafficLightMember>(),
-                            ],
-                        }
-                    )
-                );
-        }
-
-        protected override void OnUpdate()
-        {
-            JobHandle deps;
-            deps = ScheduleUpdateTrafficLightMemberJob(new JobHandle());
-            Dependency = deps;
         }
     }
 }

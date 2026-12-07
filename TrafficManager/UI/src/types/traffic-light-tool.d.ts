@@ -1,10 +1,11 @@
 import type { Entity } from 'cs2/utils'
+import { SignValues } from 'types'
 
 export interface TrafficLightEdge {
   perLane: boolean
   memberEntity: Entity
   edgeEntity: Entity
-  signals: SignalMasks
+  signals: SignValues<SignalMask>
   position: {
     x: number
     y: number
@@ -17,26 +18,12 @@ export interface TrafficLightLane {
   memberEntity: Entity
   edgeEntity: Entity
   subLaneEntity: Entity
-  signals: SignalMasks
+  signals: SignValues<SignalMask>
   position: {
     x: number
     y: number
     z: number
   }
-}
-
-export interface SignalMasks {
-  car: TurnSignalMasks
-  track: TurnSignalMasks
-  pedestrian: SignalMask
-}
-
-export interface TurnSignalMasks {
-  straight: SignalMask
-  left: SignalMask
-  right: SignalMask
-  uTurnLeft: SignalMask
-  uTurnRight: SignalMask
 }
 
 export interface SignalMask {

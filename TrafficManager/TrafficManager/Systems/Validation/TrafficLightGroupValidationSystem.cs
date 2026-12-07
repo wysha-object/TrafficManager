@@ -1,15 +1,9 @@
 ﻿using Game;
 using Game.Common;
-using Game.Net;
-using Game.Simulation;
 using Game.Tools;
 using TrafficManager.Components;
-using Unity.Burst;
-using Unity.Burst.Intrinsics;
-using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
-using UnityEngine.Scripting;
 
 namespace TrafficManager.Systems.Validation
 {
@@ -18,6 +12,14 @@ namespace TrafficManager.Systems.Validation
         private ModificationBarrier4 m_ModificationBarrier4;
 
         private EntityQuery m_TrafficLightGroupQuery;
+
+        protected override void OnUpdate()
+        {
+            JobHandle deps = Dependency;
+            deps = ScheduleTrafficLightGroupValidationJob(new JobHandle(), m_ModificationBarrier4.CreateCommandBuffer());
+            m_ModificationBarrier4.AddJobHandleForProducer(deps);
+            Dependency = deps;
+        }
 
         protected override void OnCreate()
         {
@@ -28,14 +30,6 @@ namespace TrafficManager.Systems.Validation
                 new EntityQueryDesc { All = [ComponentType.ReadWrite<TrafficLightGroup>()], None = [ComponentType.ReadOnly<Deleted>(), ComponentType.ReadOnly<Temp>()] }
             );
             RequireForUpdate(m_TrafficLightGroupQuery);
-        }
-
-        protected override void OnUpdate()
-        {
-            JobHandle deps;
-            deps = ScheduleTrafficLightGroupValidationJob(new JobHandle(), m_ModificationBarrier4.CreateCommandBuffer());
-            m_ModificationBarrier4.AddJobHandleForProducer(deps);
-            Dependency = deps;
         }
     }
 }

@@ -8,14 +8,7 @@ import type {
   TrafficLightMember,
   CustomPhase,
 } from 'types/traffic-light-tool'
-
-export enum TrafficLightToolState {
-  Disabled = 0,
-  ChooseGroup = 1,
-  AddMember = 2,
-  RemoveMember = 3,
-  Editing = 4,
-}
+import { TrafficLightToolState } from 'enums/traffic-light-tool'
 
 const GetTrafficLightToolState = bindValue<number>(
   mod.id,
@@ -100,7 +93,7 @@ export function triggerUpdatetTrafficLightLane(lane: TrafficLightLane) {
   trigger(mod.id, 'UpdatetTrafficLightLane', lane)
 }
 export function triggerAddCustomPhase() {
-  trigger(mod.id, 'AddCustomPhase', 0)
+  trigger(mod.id, 'AddCustomPhase')
 }
 export function triggerCopyCustomPhase(index: number) {
   trigger(mod.id, 'CopyCustomPhase', index)
@@ -117,8 +110,8 @@ export function triggerUpdateCustomPhase(index: number, phase: CustomPhase) {
 export function triggerUpdateTrafficLightGroup(group: TrafficLightGroup) {
   trigger(mod.id, 'UpdateTrafficLightGroup', group)
 }
-export function triggerSaveCustomPhaseTemplate(index: number, name: string) {
-  trigger(mod.id, 'SaveCustomPhaseTemplate', index, name)
+export function triggerSaveCustomPhaseTemplate(template: CustomPhase) {
+  trigger(mod.id, 'SaveCustomPhaseTemplate', template)
 }
 export function triggerRemoveCustomPhaseTemplate(name: string) {
   trigger(mod.id, 'RemoveCustomPhaseTemplate', name)

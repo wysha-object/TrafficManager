@@ -3,6 +3,7 @@ import BaseTipArea from 'components/base/base-tip-area'
 
 import CustomPhase from 'components/custom-phase'
 import LaneSignal from 'components/lane-signal'
+import EdgeRulesEditor from 'components/edge-rules-editor'
 import ToolButton from 'components/tool-button'
 import { bindLocalValue, useValue } from 'cs2/api'
 import { ModRegistrar } from 'cs2/modding'
@@ -67,6 +68,7 @@ function UI() {
       >
         <CustomPhase />
         <LaneSignal />
+        <EdgeRulesEditor />
       </div>
       <div
         style={{

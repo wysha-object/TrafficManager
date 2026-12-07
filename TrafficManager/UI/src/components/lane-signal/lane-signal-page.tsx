@@ -10,7 +10,7 @@ import { BasePage } from 'components/base/base-page'
 import { HTMLAttributes, ReactElement } from 'react'
 import { useGetTrafficLightToolSelectedPhaseIndexValue } from 'cmds/traffic-light-tool'
 import type {
-  SignalMasks,
+  SignalMask,
   TrafficLightEdge,
   TrafficLightLane,
 } from 'types/traffic-light-tool'
@@ -18,6 +18,7 @@ import { Button } from 'cs2/ui'
 import styled from 'styled-components'
 import { useTranslate } from 'hooks/translate'
 import BaseTipArea from 'components/base/base-tip-area'
+import { SignValues } from 'types'
 
 const COLUMN_WIDTH = '2.5em'
 
@@ -26,7 +27,7 @@ export interface LaneSignalPageProps<
 > extends HTMLAttributes<HTMLDivElement> {
   target: T
   perLane: boolean
-  updateSignals: (newSignals: SignalMasks) => void
+  updateSignals: (newSignals: SignValues<SignalMask>) => void
   updatePerLane: (perLane: boolean) => void
 }
 
@@ -152,7 +153,7 @@ export default function LaneSignalPage<
               <Sign
                 icon={<StraightSvg />}
                 onClick={() => {
-                  const newSignals: SignalMasks = {
+                  const newSignals: SignValues<SignalMask> = {
                     ...signals,
                     car: {
                       ...signals.car,
@@ -173,7 +174,7 @@ export default function LaneSignalPage<
               <Sign
                 icon={<LeftSvg />}
                 onClick={() => {
-                  const newSignals: SignalMasks = {
+                  const newSignals: SignValues<SignalMask> = {
                     ...signals,
                     car: {
                       ...signals.car,
@@ -194,7 +195,7 @@ export default function LaneSignalPage<
               <Sign
                 icon={<RightSvg />}
                 onClick={() => {
-                  const newSignals: SignalMasks = {
+                  const newSignals: SignValues<SignalMask> = {
                     ...signals,
                     car: {
                       ...signals.car,
@@ -215,7 +216,7 @@ export default function LaneSignalPage<
               <Sign
                 icon={<UTurnLeftSvg />}
                 onClick={() => {
-                  const newSignals: SignalMasks = {
+                  const newSignals: SignValues<SignalMask> = {
                     ...signals,
                     car: {
                       ...signals.car,
@@ -236,7 +237,7 @@ export default function LaneSignalPage<
               <Sign
                 icon={<UTurnRightSvg />}
                 onClick={() => {
-                  const newSignals: SignalMasks = {
+                  const newSignals: SignValues<SignalMask> = {
                     ...signals,
                     car: {
                       ...signals.car,
@@ -279,7 +280,7 @@ export default function LaneSignalPage<
               <Sign
                 icon={<StraightSvg />}
                 onClick={() => {
-                  const newSignals: SignalMasks = {
+                  const newSignals: SignValues<SignalMask> = {
                     ...signals,
                     track: {
                       ...signals.track,
@@ -300,7 +301,7 @@ export default function LaneSignalPage<
               <Sign
                 icon={<LeftSvg />}
                 onClick={() => {
-                  const newSignals: SignalMasks = {
+                  const newSignals: SignValues<SignalMask> = {
                     ...signals,
                     track: {
                       ...signals.track,
@@ -321,7 +322,7 @@ export default function LaneSignalPage<
               <Sign
                 icon={<RightSvg />}
                 onClick={() => {
-                  const newSignals: SignalMasks = {
+                  const newSignals: SignValues<SignalMask> = {
                     ...signals,
                     track: {
                       ...signals.track,
@@ -363,7 +364,7 @@ export default function LaneSignalPage<
               falseIcon={<PedestrianStopSvg height='1.3em' width='1.3em' />}
               icon={<PedestrianGoSvg height='1.3em' width='1.3em' />}
               onClick={() => {
-                const newSignals: SignalMasks = {
+                const newSignals: SignValues<SignalMask> = {
                   ...signals,
                   pedestrian: {
                     ...signals.pedestrian,

@@ -1,24 +1,18 @@
-using System.Runtime.CompilerServices;
 using Colossal.Collections;
 using Colossal.Mathematics;
 using Game.Common;
-using Game.Net;
 using Game.Pathfind;
 using Game.Prefabs;
-using Game.Settings;
 using Game.Simulation;
 using Game.Tools;
 using TrafficManager.Components;
-using TrafficManager.Systems.Simulation;
 using TrafficManager.Utils;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Entities;
-using Unity.Entities.Internal;
 using Unity.Jobs;
 using Unity.Mathematics;
-using UnityEngine.Scripting;
 using CarLane = Game.Net.CarLane;
 using CarLaneFlags = Game.Net.CarLaneFlags;
 using ConnectedEdge = Game.Net.ConnectedEdge;
@@ -855,7 +849,7 @@ namespace TrafficManager.Systems.Net
             }
         }
 
-        private JobHandle ScheduleInitializeTrafficLightsJob(in JobHandle dependsOn)
+        private JobHandle ScheduleInitializeTrafficLightsJob(in JobHandle dependsOn, EntityQuery trafficLightsQuery)
         {
             JobHandle deps = dependsOn;
             deps = new InitializeTrafficLightsJob
@@ -896,7 +890,7 @@ namespace TrafficManager.Systems.Net
                 m_EdgeGeometryLookup = SystemAPI.GetComponentLookup<EdgeGeometry>(isReadOnly: true),
                 m_LaneOverlapLookup = SystemAPI.GetBufferLookup<LaneOverlap>(isReadOnly: true),
                 m_CustomPhaseLookup = SystemAPI.GetBufferLookup<CustomPhase>(isReadOnly: true),
-            }.ScheduleParallel(m_TrafficLightsQuery, JobHandle.CombineDependencies(deps, Dependency));
+            }.ScheduleParallel(trafficLightsQuery, JobHandle.CombineDependencies(deps, Dependency));
             return deps;
         }
     }

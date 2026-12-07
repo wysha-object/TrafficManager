@@ -1,13 +1,73 @@
+using System.Collections.Generic;
+using Game.Modding;
 using Game.Settings;
+using Game.UI.Localization;
+using Game.UI.Widgets;
 
 namespace TrafficManager
 {
     public partial class Settings
     {
+        public enum SystemMode
+        {
+            Disabled = 0,
+            Restricted = 1,
+            Normal = 2,
+            Extended = 3,
+        }
+
         public const string ADVANCED_TAB = "ADVANCED_TAB";
+        public const string ADVANCED_VANILLA_GROUP = "ADVANCED_VANILLA_GROUP";
         public const string ADVANCED_SYSTEMS_GROUP = "ADVANCED_SYSTEMS_GROUP";
+        public const string ADVANCED_PATCHES_GROUP = "ADVANCED_PATCHES_GROUP";
+
+        [SettingsUISection(ADVANCED_TAB, ADVANCED_VANILLA_GROUP)]
+        [SettingsUIDropdown(typeof(Settings), nameof(DisabledRestrictedNormalDropdownItems))]
+        public SystemMode TrafficLightInitializationSystemMode { get; set; }
+
+        [SettingsUISection(ADVANCED_TAB, ADVANCED_VANILLA_GROUP)]
+        [SettingsUIDropdown(typeof(Settings), nameof(RestrictedNormalDropdownItems))]
+        public SystemMode TrafficLightSystemMode { get; set; }
+
+        [SettingsUISection(ADVANCED_TAB, ADVANCED_VANILLA_GROUP)]
+        [SettingsUIDropdown(typeof(Settings), nameof(DisabledNormalDropdownItems))]
+        public SystemMode CarNavigationSystemMode { get; set; }
 
         [SettingsUISection(ADVANCED_TAB, ADVANCED_SYSTEMS_GROUP)]
-        public bool DoNotReplaceTrafficLightInitializationSystem { get; set; }
+        [SettingsUIDropdown(typeof(Settings), nameof(DisabledRestrictedNormalDropdownItems))]
+        public SystemMode PatchedTrafficLightInitializationSystemMode { get; set; }
+
+        [SettingsUISection(ADVANCED_TAB, ADVANCED_SYSTEMS_GROUP)]
+        [SettingsUIDropdown(typeof(Settings), nameof(DisabledNormalDropdownItems))]
+        public SystemMode PatchedCarNavigationSystemMode { get; set; }
+
+        [SettingsUISection(ADVANCED_TAB, ADVANCED_PATCHES_GROUP)]
+        [SettingsUIDropdown(typeof(Settings), nameof(NormalExtendedDropdownItems))]
+        public SystemMode PathfindQueueSystemMode { get; set; }
+
+        public DropdownItem<int>[] DisabledRestrictedNormalDropdownItems { get; } =
+        [
+            new DropdownItem<int> { value = (int)SystemMode.Disabled, displayName = LocalizedString.Value("Disabled") },
+            new DropdownItem<int> { value = (int)SystemMode.Restricted, displayName = LocalizedString.Value("Restricted") },
+            new DropdownItem<int> { value = (int)SystemMode.Normal, displayName = LocalizedString.Value("Normal") },
+        ];
+
+        public DropdownItem<int>[] RestrictedNormalDropdownItems { get; } =
+        [
+            new DropdownItem<int> { value = (int)SystemMode.Restricted, displayName = LocalizedString.Value("Restricted") },
+            new DropdownItem<int> { value = (int)SystemMode.Normal, displayName = LocalizedString.Value("Normal") },
+        ];
+
+        public DropdownItem<int>[] DisabledNormalDropdownItems { get; } =
+        [
+            new DropdownItem<int> { value = (int)SystemMode.Disabled, displayName = LocalizedString.Value("Disabled") },
+            new DropdownItem<int> { value = (int)SystemMode.Normal, displayName = LocalizedString.Value("Normal") },
+        ];
+
+        public DropdownItem<int>[] NormalExtendedDropdownItems { get; } =
+        [
+            new DropdownItem<int> { value = (int)SystemMode.Normal, displayName = LocalizedString.Value("Normal") },
+            new DropdownItem<int> { value = (int)SystemMode.Extended, displayName = LocalizedString.Value("Extended") },
+        ];
     }
 }

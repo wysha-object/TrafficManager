@@ -7,11 +7,8 @@ using Game.Prefabs;
 using Game.Rendering;
 using Game.Tools;
 using Game.UI;
-using Game.UI.Localization;
-using Game.UI.Tooltip;
 using TrafficManager.Components;
 using TrafficManager.Systems.Rendering;
-using TrafficManager.Systems.Tooltip;
 using TrafficManager.Systems.UI;
 using Unity.Collections;
 using Unity.Entities;
@@ -37,24 +34,35 @@ namespace TrafficManager.Systems.Tool
         private UISystem m_UISystem;
         private bool m_Underground;
 
-        public override string toolID => "TrafficLight Tool";
-
         public ToolState State
         {
             get { return field; }
             set
             {
-                field = value;
-                if (value == ToolState.Disabled)
+                if (value == field)
                 {
-                    ChooseTrafficLightGroupEntity(Entity.Null);
+                    return;
                 }
+                if (value is ToolState.Disabled)
+                {
+                    if (m_ToolSystem.activeTool == this)
+                    {
+                        m_ToolSystem.activeTool = m_DefaultToolSystem;
+                    }
+                }
+                else
+                {
+                    m_ToolSystem.activeTool = this;
+                }
+                field = value;
             }
         }
 
         public Entity SelectedGroupEntity { get; private set; }
 
         public int SelectedPhaseIndex { get; set; } = -1;
+
+        public override string toolID => "TrafficLight Tool";
 
         public override bool allowUnderground => true;
 
@@ -64,7 +72,7 @@ namespace TrafficManager.Systems.Tool
             {
                 trafficLightsMemberRefs.Add(new TrafficLightMemberRef { m_TrafficLightMember = entity });
                 EntityManager.AddComponentData(entity, new TrafficLightMember { m_TrafficLightGroup = SelectedGroupEntity });
-                EntityManager.AddComponentData(entity, default(Updated));
+                EntityManager.AddComponentData(entity, new Updated());
                 State = ToolState.ChooseGroup;
                 m_UISystem.GetTrafficLightToolEdgesBinding.Update();
                 m_UISystem.GetTrafficLightToolLanesBinding.Update();
@@ -96,7 +104,7 @@ namespace TrafficManager.Systems.Tool
                 EntityManager.RemoveComponent<TrafficLightMember>(entity);
                 State = ToolState.ChooseGroup;
             }
-            EntityManager.AddComponentData(entity, default(Updated));
+            EntityManager.AddComponentData(entity, new Updated());
             m_UISystem.GetTrafficLightToolEdgesBinding.Update();
             m_UISystem.GetTrafficLightToolLanesBinding.Update();
         }
@@ -221,6 +229,7 @@ namespace TrafficManager.Systems.Tool
         {
             applyAction.shouldBeEnabled = false;
             secondaryApplyAction.shouldBeEnabled = false;
+            ChooseTrafficLightGroupEntity(Entity.Null);
         }
 
         public override PrefabBase GetPrefab()
@@ -241,9 +250,9 @@ namespace TrafficManager.Systems.Tool
             }
             else
             {
-                m_ToolRaycastSystem.collisionMask = (CollisionMask.OnGround | CollisionMask.Overground);
+                m_ToolRaycastSystem.collisionMask = CollisionMask.OnGround | CollisionMask.Overground;
             }
-            m_ToolRaycastSystem.typeMask = (TypeMask.Net);
+            m_ToolRaycastSystem.typeMask = TypeMask.Net;
             m_ToolRaycastSystem.raycastFlags = RaycastFlags.SubElements | RaycastFlags.Cargo | RaycastFlags.Passenger | RaycastFlags.EditorContainers;
             m_ToolRaycastSystem.netLayerMask = Layer.Road | Layer.TrainTrack | Layer.TramTrack | Layer.SubwayTrack | Layer.PublicTransportRoad | Layer.Pathway;
             m_ToolRaycastSystem.iconLayerMask = IconLayerMask.None;
@@ -275,23 +284,12 @@ namespace TrafficManager.Systems.Tool
             return true;
         }
 
-        protected override void OnCreate()
-        {
-            base.OnCreate();
-            CreateTooltips();
-            m_OverlayRenderSystem = World.GetOrCreateSystemManaged<OverlayRenderSystem>();
-            m_IconRenderSystem = World.GetOrCreateSystemManaged<IconRenderSystem>();
-            m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
-            m_UISystem = World.GetOrCreateSystemManaged<UISystem>();
-            m_ToolSystem.EventToolChanged += ToolChanged;
-        }
-
         protected override JobHandle OnUpdate(JobHandle inputDeps)
         {
             requireUnderground = m_Underground;
 
-            base.applyAction.shouldBeEnabled = State != ToolState.Editing;
-            base.secondaryApplyAction.shouldBeEnabled = State != ToolState.Editing;
+            applyAction.shouldBeEnabled = State != ToolState.Editing;
+            secondaryApplyAction.shouldBeEnabled = State != ToolState.Editing;
             bool raycastFlag = GetRaycastResult(out Entity entity, out RaycastHit hit);
             if (State != ToolState.Editing)
             {
@@ -345,6 +343,17 @@ namespace TrafficManager.Systems.Tool
             DrawNames();
             UpdateTooltips(entity);
             return inputDeps;
+        }
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_OverlayRenderSystem = World.GetOrCreateSystemManaged<OverlayRenderSystem>();
+            m_IconRenderSystem = World.GetOrCreateSystemManaged<IconRenderSystem>();
+            m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
+            m_UISystem = World.GetOrCreateSystemManaged<UISystem>();
+            m_ToolSystem.EventToolChanged += ToolChanged;
+            CreateTooltips();
         }
     }
 }

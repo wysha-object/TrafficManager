@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Linq;
-using Game.Areas;
 using Game.UI.Tooltip;
 
 namespace TrafficManager.Systems.Tooltip
@@ -18,12 +17,6 @@ namespace TrafficManager.Systems.Tooltip
             m_TooltipList.Add(tooltip);
         }
 
-        protected override void OnCreate()
-        {
-            base.OnCreate();
-            m_TooltipList = [];
-        }
-
         protected override void OnUpdate()
         {
             foreach (var tooltip in m_TooltipList)
@@ -31,6 +24,12 @@ namespace TrafficManager.Systems.Tooltip
                 AddMouseTooltip(tooltip);
             }
             m_TooltipList.Clear();
+        }
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_TooltipList = [];
         }
     }
 }

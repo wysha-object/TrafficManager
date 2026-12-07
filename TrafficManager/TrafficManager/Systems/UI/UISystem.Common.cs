@@ -1,8 +1,5 @@
-using System;
 using Colossal.UI.Binding;
-using Game;
 using Game.Rendering;
-using Game.UI;
 using TrafficManager.Models.UI;
 using Unity.Mathematics;
 

@@ -6,14 +6,17 @@ using Game.Settings;
 namespace TrafficManager
 {
     [FileLocation($"ModsSettings/{nameof(TrafficManager)}/{nameof(TrafficManager)}")]
-    [SettingsUITabOrder(GENERAL_TAB, TRAFFICLIGHT_TAB, ADVANCED_TAB)]
+    [SettingsUITabOrder(GENERAL_TAB, TRAFFICLIGHTTOOL_TAB, ADVANCED_TAB)]
     [SettingsUIGroupOrder(
-        GENERAL_TAB_VERSION_GROUP,
-        TRAFFICLIGHT_DEFAULTSETUP_GROUP,
-        TRAFFICLIGHT_DEFAULTOPTIONS_GROUP,
-        TRAFFICLIGHT_DEFAULTPHASE_GROUP,
-        TRAFFICLIGHT_OPERATION_GROUP,
-        ADVANCED_SYSTEMS_GROUP
+        GENERAL_VERSION_GROUP,
+        TRAFFICLIGHTTOOL_OPERATION_GROUP,
+        TRAFFICLIGHTTOOL_DEFAULTSETUP_GROUP,
+        TRAFFICLIGHTTOOL_DEFAULTOPTIONS_GROUP,
+        TRAFFICLIGHTTOOL_DEFAULTPHASE_GROUP,
+        TRAFFICLIGHTTOOL_GIZMO_GROUP,
+        ADVANCED_VANILLA_GROUP,
+        ADVANCED_SYSTEMS_GROUP,
+        ADVANCED_PATCHES_GROUP
     )]
     [SettingsUIShowGroupName]
     public partial class Settings : ModSetting
@@ -21,10 +24,7 @@ namespace TrafficManager
         public partial struct Values(Settings settings) { }
 
         public Settings(IMod mod)
-            : base(mod)
-        {
-            SetDefaults();
-        }
+            : base(mod) { }
 
         public bool IsNotInGame()
         {
@@ -43,7 +43,16 @@ namespace TrafficManager
 
         public override void SetDefaults()
         {
-            DefaultCustomPhaseTemplate = Models.CustomPhaseTemplate.Default;
+            DefaultCustomPhaseTemplateName = Models.CustomPhaseTemplate.Default.m_Name.ToString();
+
+            TrafficLightInitializationSystemMode = SystemMode.Disabled;
+            TrafficLightSystemMode = SystemMode.Restricted;
+            CarNavigationSystemMode = SystemMode.Disabled;
+
+            PatchedTrafficLightInitializationSystemMode = SystemMode.Normal;
+            PatchedCarNavigationSystemMode = SystemMode.Normal;
+
+            PathfindQueueSystemMode = SystemMode.Extended;
         }
     }
 }

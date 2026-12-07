@@ -1,8 +1,5 @@
-using System.Linq;
 using Colossal.Serialization.Entities;
-using Game.Vehicles;
 using Unity.Entities;
-using Unity.Mathematics;
 
 namespace TrafficManager.Components
 {
@@ -10,6 +7,15 @@ namespace TrafficManager.Components
     {
         public Entity m_TrafficLightGroup;
         public int m_NextPassedCarCount;
+
+        public void Deserialize<TReader>(TReader reader)
+            where TReader : IReader
+        {
+            reader.Read(out ushort schemaVersion);
+
+            reader.Read(out m_TrafficLightGroup);
+            reader.Read(out m_NextPassedCarCount);
+        }
 
         public void Serialize<TWriter>(TWriter writer)
             where TWriter : IWriter
@@ -19,15 +25,6 @@ namespace TrafficManager.Components
 
             writer.Write(m_TrafficLightGroup);
             writer.Write(m_NextPassedCarCount);
-        }
-
-        public void Deserialize<TReader>(TReader reader)
-            where TReader : IReader
-        {
-            reader.Read(out ushort schemaVersion);
-
-            reader.Read(out m_TrafficLightGroup);
-            reader.Read(out m_NextPassedCarCount);
         }
     }
 }

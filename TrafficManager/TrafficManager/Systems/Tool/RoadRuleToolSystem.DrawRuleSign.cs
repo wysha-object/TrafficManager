@@ -72,7 +72,8 @@ namespace TrafficManager.Systems.Tool
                                 <= 70f => Sign.InfoSignSpeedLimit60,
                                 <= 90f => Sign.InfoSignSpeedLimit80,
                                 <= 110f => Sign.InfoSignSpeedLimit100,
-                                _ => Sign.InfoSignSpeedLimit120,
+                                <= 160f => Sign.InfoSignSpeedLimit120,
+                                _ => Sign.InfoSignSpeedLimit200,
                             }
                         );
                     }

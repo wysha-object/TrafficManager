@@ -8,6 +8,7 @@ using Unity.Burst.Intrinsics;
 using Unity.Collections;
 using Unity.Entities;
 using Unity.Jobs;
+using Unity.Mathematics;
 
 namespace TrafficManager.Systems.Net
 {
@@ -31,10 +32,25 @@ namespace TrafficManager.Systems.Net
 
             public void Execute(in int unfilteredChunkIndex, in Entity entity, in LaneRules laneRules, ref CarLane carLane)
             {
-                if (carLane.m_SpeedLimit != laneRules.m_SpeedLimit || carLane.m_DefaultSpeedLimit != laneRules.m_SpeedLimit)
+                if ((laneRules.m_Options & LaneRules.Options.ResetToDefault) != 0)
                 {
-                    carLane.m_SpeedLimit = laneRules.m_SpeedLimit;
-                    carLane.m_DefaultSpeedLimit = laneRules.m_SpeedLimit;
+                    m_CommandBuffer.RemoveComponent<LaneRules>(unfilteredChunkIndex, entity);
+                    if (m_OwnerLookup.TryGetComponent(entity, out var owner))
+                    {
+                        m_CommandBuffer.AddComponent<Updated>(unfilteredChunkIndex, owner.m_Owner);
+                        m_CommandBuffer.AddComponent<ChangedDistrict>(unfilteredChunkIndex, owner.m_Owner);
+                    }
+                    return;
+                }
+                float speedLimit = laneRules.m_SpeedLimit;
+                float defaultSpeedLimit = math.clamp(laneRules.m_SpeedLimit, 0f, 120f);
+                if (carLane.m_SpeedLimit != speedLimit)
+                {
+                    carLane.m_SpeedLimit = speedLimit;
+                }
+                if (carLane.m_DefaultSpeedLimit != defaultSpeedLimit)
+                {
+                    carLane.m_DefaultSpeedLimit = defaultSpeedLimit;
                     if (m_OwnerLookup.TryGetComponent(entity, out var owner))
                     {
                         m_CommandBuffer.AddComponent<ChangedDistrict>(unfilteredChunkIndex, owner.m_Owner);

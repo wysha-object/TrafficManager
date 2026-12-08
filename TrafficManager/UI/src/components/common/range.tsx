@@ -11,7 +11,7 @@ import BaseRange, { ValueRange } from 'components/base/base-range'
 export interface RangeProps extends HTMLAttributes<HTMLDivElement> {
   disabled?: boolean
   singleLine?: boolean
-  onValueChange: (value: number) => void
+  onValueChange: (value: number, resetToDefault: boolean) => void
   label: string
   value: number
   formatValue?: (value: number) => string
@@ -37,7 +37,7 @@ export default function Range(props: RangeProps) {
   }
   const changeHandler = (value: number) => {
     draggingRef.current = false
-    props.onValueChange(value)
+    props.onValueChange(value, false)
   }
   const enableTextField = () => {
     if (props.disabled) return
@@ -49,7 +49,7 @@ export default function Range(props: RangeProps) {
     if (textFieldValue.length > 0) {
       const newValue = parseFloat(textFieldValue)
       if (!isNaN(newValue)) {
-        props.onValueChange(newValue)
+        props.onValueChange(newValue, false)
       }
     }
   }
@@ -151,7 +151,7 @@ export default function Range(props: RangeProps) {
               onSelect={() => {
                 if (props.disabled) return
                 setTextFieldActive(false)
-                props.onValueChange(props.defaultValue)
+                props.onValueChange(props.defaultValue, true)
               }}
               style={{ opacity: 1 }}
               variant='round'

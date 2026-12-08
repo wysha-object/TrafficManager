@@ -28,6 +28,7 @@ namespace TrafficManager.Systems.Rendering
             InfoSignSpeedLimit80,
             InfoSignSpeedLimit100,
             InfoSignSpeedLimit120,
+            InfoSignSpeedLimit200,
             InfoSignEmergencyPrefer,
             InfoSignEmergencyForbidden,
             InfoSignEmergencyDisallow,

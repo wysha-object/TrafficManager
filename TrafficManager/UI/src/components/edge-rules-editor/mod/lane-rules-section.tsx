@@ -21,14 +21,17 @@ export default function LaneRulesSection(props: {
         defaultValue={lane.defaultSpeedLimit}
         enableTextField
         formatValue={(value) =>
-          `${lane.speedLimit.state === 1 ? '*' : ''}${Math.round(value * 10) / 10}`
+          lane.resetToDefault
+            ? t('Common.Default')
+            : `${Math.round(value * 10) / 10}${lane.speedLimit.state === 1 ? '*' : ''}`
         }
         label={t('EdgeRulesEditor.RulesEditorPage.SpeedLimit')}
-        onValueChange={(value) => {
+        onValueChange={(value, resetToDefault) => {
           triggerUpdateRoadRuleToolLaneRules(
             selectedIndices.map((laneIndex) => ({
               ...lane,
               laneIndex,
+              resetToDefault: resetToDefault,
               speedLimit: {
                 state: 0,
                 value: Math.max(0, Math.min(200, value)),
@@ -36,7 +39,7 @@ export default function LaneRulesSection(props: {
             })),
           )
         }}
-        range={{ list: [30, 40, 50, 60, 80, 100, 120], type: 'list' }}
+        range={{ list: [30, 40, 50, 60, 80, 100, 120, 200], type: 'list' }}
         value={lane.speedLimit.value}
       />
     </PanelFoldout>

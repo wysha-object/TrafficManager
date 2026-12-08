@@ -304,14 +304,7 @@ namespace TrafficManager.Systems.UI
                 {
                     EntityManager.TryGetComponent<LaneRules>(entity, out var laneRules);
                     lane.ApplyTo(ref laneRules);
-                    if (laneRules.Equals(new LaneRules { m_SpeedLimit = m_RoadRuleToolSystem.ChoosedEdgeCompositionInfo.Value.m_DefaultSpeedLimit }))
-                    {
-                        EntityManager.RemoveComponent<LaneRules>(entity);
-                    }
-                    else
-                    {
-                        EntityManager.AddComponentData(entity, laneRules);
-                    }
+                    EntityManager.AddComponentData(entity, laneRules);
                     EntityManager.AddComponent<Updated>(entity);
                 }
             }

@@ -6,6 +6,7 @@ export type RoadRuleEdge = {
 }
 
 export interface RoadRuleLane {
+  resetToDefault: boolean
   laneIndex: number
   defaultSpeedLimit: number
   speedLimit: FieldValue<number>

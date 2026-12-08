@@ -248,7 +248,7 @@ namespace TrafficManager
             updateSystem.UpdateBefore<PatchedTrafficLightInitializationSystem, TrafficLightInitializationSystem>(SystemUpdatePhase.Modification4B);
             updateSystem.UpdateAt<CustomWaypointConnectionSystem>(SystemUpdatePhase.Modification4B);
             updateSystem.UpdateBefore<MasterLaneRulesModifiedSystem, LanesModifiedSystem>(SystemUpdatePhase.ModificationEnd);
-            updateSystem.UpdateBefore<LaneRulesSystem, LanesModifiedSystem>(SystemUpdatePhase.ModificationEnd);
+            updateSystem.UpdateAfter<LaneRulesSystem, LaneDataSystem>(SystemUpdatePhase.ModificationEnd);
             updateSystem.UpdateBefore<PatchedRoutesModifiedSystem, RoutesModifiedSystem>(SystemUpdatePhase.ModificationEnd);
             updateSystem.UpdateBefore<PatchedRoutePathSystem, RoutePathSystem>(SystemUpdatePhase.ModificationEnd);
             updateSystem.UpdateAt<ReprocessMarkSystem>(SystemUpdatePhase.ModificationEnd);

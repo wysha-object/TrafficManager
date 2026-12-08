@@ -26,6 +26,7 @@ namespace TrafficManager.Systems.Net
         protected override void OnCreate()
         {
             base.OnCreate();
+            m_CityConfigurationSystem = World.GetOrCreateSystemManaged<CityConfigurationSystem>();
             switch (Mod.s_Settings.PatchedTrafficLightInitializationSystemMode)
             {
                 case TrafficManager.Settings.SystemMode.Disabled:
@@ -42,7 +43,6 @@ namespace TrafficManager.Systems.Net
                     break;
             }
             RequireForUpdate(m_TrafficLightsQuery);
-            m_CityConfigurationSystem = World.GetOrCreateSystemManaged<CityConfigurationSystem>();
             return;
         }
     }

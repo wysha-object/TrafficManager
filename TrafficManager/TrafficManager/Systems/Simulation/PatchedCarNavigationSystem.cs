@@ -59,15 +59,6 @@ namespace TrafficManager.Systems.Simulation
         protected override void OnCreate()
         {
             base.OnCreate();
-            switch (Mod.s_Settings.PatchedCarNavigationSystemMode)
-            {
-                case TrafficManager.Settings.SystemMode.Disabled:
-                    Enabled = false;
-                    return;
-                case TrafficManager.Settings.SystemMode.Normal:
-                default:
-                    break;
-            }
             m_SimulationSystem = base.World.GetOrCreateSystemManaged<SimulationSystem>();
             m_TerrainSystem = base.World.GetOrCreateSystemManaged<TerrainSystem>();
             m_NetSearchSystem = base.World.GetOrCreateSystemManaged<Game.Net.SearchSystem>();
@@ -84,6 +75,15 @@ namespace TrafficManager.Systems.Simulation
                 ComponentType.Exclude<TripSource>(),
                 ComponentType.Exclude<ParkedCar>()
             );
+            switch (Mod.s_Settings.PatchedCarNavigationSystemMode)
+            {
+                case TrafficManager.Settings.SystemMode.Disabled:
+                    Enabled = false;
+                    return;
+                case TrafficManager.Settings.SystemMode.Normal:
+                default:
+                    break;
+            }
         }
     }
 }

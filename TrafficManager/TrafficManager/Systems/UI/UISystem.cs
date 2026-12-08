@@ -13,6 +13,7 @@ namespace TrafficManager.Systems.UI
 
             UpdateTrafficLightTool();
             UpdateRoadRuleTool();
+            UpdateBoardingTool();
         }
 
         protected override void OnCreate()
@@ -22,8 +23,9 @@ namespace TrafficManager.Systems.UI
             m_ReprocessMarkSystem = World.GetOrCreateSystemManaged<ReprocessMarkSystem>();
 
             AddCommonBindings();
-            AddTrafficLightBindings();
-            AddRoadRuleBindings();
+            AddTrafficLightToolBindings();
+            AddRoadRuleToolBindings();
+            AddBoardingToolBindings();
         }
     }
 }

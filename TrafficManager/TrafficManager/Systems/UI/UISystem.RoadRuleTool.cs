@@ -72,7 +72,7 @@ namespace TrafficManager.Systems.UI
             }
         }
 
-        private void AddRoadRuleBindings()
+        private void AddRoadRuleToolBindings()
         {
             m_RoadRuleToolSystem = World.GetOrCreateSystemManaged<RoadRuleToolSystem>();
 

@@ -48,9 +48,23 @@ namespace TrafficManager
             TrafficLightInitializationSystemMode = SystemMode.Disabled;
             TrafficLightSystemMode = SystemMode.Restricted;
             CarNavigationSystemMode = SystemMode.Disabled;
+            RoutesModifiedSystemMode = SystemMode.Normal;
+            RoutePathSystemMode = SystemMode.Normal;
+            ResidentAISystemMode = SystemMode.Normal;
+            TransportAircraftAISystemMode = SystemMode.Normal;
+            TransportCarAISystemMode = SystemMode.Normal;
+            TransportTrainAISystemMode = SystemMode.Normal;
+            TransportWatercraftAISystemMode = SystemMode.Normal;
 
             PatchedTrafficLightInitializationSystemMode = SystemMode.Normal;
             PatchedCarNavigationSystemMode = SystemMode.Normal;
+            PatchedRoutesModifiedSystemMode = SystemMode.Disabled;
+            PatchedRoutePathSystemMode = SystemMode.Disabled;
+            PatchedResidentAISystemMode = SystemMode.Disabled;
+            PatchedTransportAircraftAISystemMode = SystemMode.Disabled;
+            PatchedTransportCarAISystemMode = SystemMode.Disabled;
+            PatchedTransportTrainAISystemMode = SystemMode.Disabled;
+            PatchedTransportWatercraftAISystemMode = SystemMode.Disabled;
 
             PathfindQueueSystemMode = SystemMode.Extended;
         }

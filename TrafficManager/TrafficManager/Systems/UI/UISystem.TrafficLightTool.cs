@@ -89,7 +89,7 @@ namespace TrafficManager.Systems.UI
             }
         }
 
-        private void AddTrafficLightBindings()
+        private void AddTrafficLightToolBindings()
         {
             m_TrafficLightToolSystem = World.GetOrCreateSystemManaged<TrafficLightToolSystem>();
             m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();

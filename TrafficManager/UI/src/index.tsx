@@ -10,10 +10,17 @@ import { ModRegistrar } from 'cs2/modding'
 import { Button } from 'cs2/ui'
 import { useTranslate } from 'hooks/translate'
 import { showToolButtonBinding } from 'bindings'
+import { LineItemExtend } from 'components/extend/list-item-extend'
 
 const register: ModRegistrar = (moduleRegistry) => {
   moduleRegistry.append('GameTopRight', () => <ModButton />)
   moduleRegistry.append('Game', () => <UI />)
+
+  moduleRegistry.extend(
+    'game-ui/game/components/selected-info-panel/selected-info-sections/lines-section/lines-section.tsx',
+    'LineItem',
+    LineItemExtend,
+  )
 }
 
 function ModButton() {

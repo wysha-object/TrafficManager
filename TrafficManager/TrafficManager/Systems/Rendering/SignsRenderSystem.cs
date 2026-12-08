@@ -196,15 +196,6 @@ namespace TrafficManager.Systems.Rendering
             }
         }
 
-        protected override void OnCreate()
-        {
-            base.OnCreate();
-            m_Rendering = World.GetOrCreateSystemManaged<RenderingSystem>();
-            m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
-            m_IconConfiguration = GetEntityQuery(ComponentType.ReadOnly<IconConfigurationData>());
-            RenderPipelineManager.beginContextRendering += Render;
-        }
-
         // Each submission replaces the source's previous one. Write each index at most once
         // and register the scheduled job with AddBufferWriter before requesting another buffer.
         public Buffer GetBuffer(SystemHandle source, int batchCount, int mode, uint version, out JobHandle dependencies)
@@ -304,54 +295,6 @@ namespace TrafficManager.Systems.Rendering
             }
         }
 
-        protected override void OnUpdate()
-        {
-            ReadBuffers();
-            if (m_HasBatches && m_Material == null && m_IconConfiguration.TryGetSingletonEntity<IconConfigurationData>(out var entity))
-            {
-                var prefab = m_PrefabSystem.GetPrefab<IconConfigurationPrefab>(entity);
-                if (prefab.m_Material == null || !prefab.m_Material.shader.isSupported || !SystemInfo.supportsInstancing || !SystemInfo.supports2DArrayTextures)
-                {
-                    Mod.s_Log.Error("Cannot render Road Rule signs: the notification icon rendering path is unavailable.");
-                    Enabled = false;
-                    return;
-                }
-                var signs = (Sign[])Enum.GetValues(typeof(Sign));
-                m_Textures = new Texture2DArray(TextureSize, TextureSize, signs.Length, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
-                m_LoadedSigns = new bool[signs.Length];
-                var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
-                foreach (var sign in signs)
-                {
-                    int index = (int)sign;
-                    string resource = $"TrafficManager.Resources.Textures.Icons.{sign}.png";
-                    using var stream = typeof(SignsRenderSystem).Assembly.GetManifestResourceStream(resource);
-                    if (stream == null)
-                    {
-                        Mod.s_Log.Error($"Missing Road Rule sign texture: {resource}");
-                        continue;
-                    }
-                    using var bytes = new BinaryReader(stream);
-                    if (!ImageConversion.LoadImage(texture, bytes.ReadBytes((int)stream.Length), false) || texture.width != TextureSize || texture.height != TextureSize)
-                    {
-                        Mod.s_Log.Error($"Invalid Road Rule sign texture: {resource}");
-                        continue;
-                    }
-                    m_Textures.SetPixels32(texture.GetPixels32(), index);
-                    m_LoadedSigns[index] = true;
-                }
-                Object.Destroy(texture);
-                m_Textures.Apply(true, true);
-                m_Material = new Material(prefab.m_Material) { name = "Road Rule signs", mainTexture = m_Textures };
-                m_Mesh = new Mesh
-                {
-                    name = "Road Rule sign quad",
-                    vertices = [new(-1f, -1f, 0f), new(-1f, 1f, 0f), new(1f, 1f, 0f), new(1f, -1f, 0f)],
-                    uv = [new(0f, 0f), new(0f, 1f), new(1f, 1f), new(1f, 0f)],
-                    triangles = [0, 1, 2, 2, 3, 0],
-                };
-            }
-        }
-
         private void Render(ScriptableRenderContext context, List<Camera> cameras)
         {
             foreach (var camera in m_CameraBuffers.Keys)
@@ -434,6 +377,63 @@ namespace TrafficManager.Systems.Rendering
             Bounds drawBounds = default;
             drawBounds.SetMinMax(min - extent, max + extent);
             Graphics.DrawMeshInstancedIndirect(m_Mesh, 0, m_Material, drawBounds, buffer.m_Args, 0, buffer.m_Properties, ShadowCastingMode.Off, false, 0, camera);
+        }
+
+        protected override void OnUpdate()
+        {
+            ReadBuffers();
+            if (m_HasBatches && m_Material == null && m_IconConfiguration.TryGetSingletonEntity<IconConfigurationData>(out var entity))
+            {
+                var prefab = m_PrefabSystem.GetPrefab<IconConfigurationPrefab>(entity);
+                if (prefab.m_Material == null || !prefab.m_Material.shader.isSupported || !SystemInfo.supportsInstancing || !SystemInfo.supports2DArrayTextures)
+                {
+                    Mod.s_Log.Error("Cannot render Road Rule signs: the notification icon rendering path is unavailable.");
+                    Enabled = false;
+                    return;
+                }
+                var signs = (Sign[])Enum.GetValues(typeof(Sign));
+                m_Textures = new Texture2DArray(TextureSize, TextureSize, signs.Length, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp };
+                m_LoadedSigns = new bool[signs.Length];
+                var texture = new Texture2D(TextureSize, TextureSize, TextureFormat.RGBA32, false);
+                foreach (var sign in signs)
+                {
+                    int index = (int)sign;
+                    string resource = $"TrafficManager.Resources.Textures.Icons.{sign}.png";
+                    using var stream = typeof(SignsRenderSystem).Assembly.GetManifestResourceStream(resource);
+                    if (stream == null)
+                    {
+                        Mod.s_Log.Error($"Missing Road Rule sign texture: {resource}");
+                        continue;
+                    }
+                    using var bytes = new BinaryReader(stream);
+                    if (!ImageConversion.LoadImage(texture, bytes.ReadBytes((int)stream.Length), false) || texture.width != TextureSize || texture.height != TextureSize)
+                    {
+                        Mod.s_Log.Error($"Invalid Road Rule sign texture: {resource}");
+                        continue;
+                    }
+                    m_Textures.SetPixels32(texture.GetPixels32(), index);
+                    m_LoadedSigns[index] = true;
+                }
+                Object.Destroy(texture);
+                m_Textures.Apply(true, true);
+                m_Material = new Material(prefab.m_Material) { name = "Road Rule signs", mainTexture = m_Textures };
+                m_Mesh = new Mesh
+                {
+                    name = "Road Rule sign quad",
+                    vertices = [new(-1f, -1f, 0f), new(-1f, 1f, 0f), new(1f, 1f, 0f), new(1f, -1f, 0f)],
+                    uv = [new(0f, 0f), new(0f, 1f), new(1f, 1f), new(1f, 0f)],
+                    triangles = [0, 1, 2, 2, 3, 0],
+                };
+            }
+        }
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_Rendering = World.GetOrCreateSystemManaged<RenderingSystem>();
+            m_PrefabSystem = World.GetOrCreateSystemManaged<PrefabSystem>();
+            m_IconConfiguration = GetEntityQuery(ComponentType.ReadOnly<IconConfigurationData>());
+            RenderPipelineManager.beginContextRendering += Render;
         }
 
         protected override void OnDestroy()

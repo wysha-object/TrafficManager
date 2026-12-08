@@ -49,7 +49,7 @@ export default function ToolButtonPage() {
           }}
         >
           <BaseTipArea
-            position='bottom-start'
+            position='bottom'
             tooltip={t('Shared.TrafficLightTool')}
           >
             <Button
@@ -79,7 +79,7 @@ export default function ToolButtonPage() {
             </Button>
           </BaseTipArea>
           <BaseTipArea
-            position='bottom-start'
+            position='bottom'
             tooltip={t('Shared.RoadRuleTool')}
           >
             <Button
@@ -114,7 +114,7 @@ export default function ToolButtonPage() {
           }}
         >
           <BaseTipArea
-            position='bottom-start'
+            position='bottom'
             tooltip={t('ToolButton.ToolButtonPage.RerunPathfinding')}
           >
             <Button
@@ -134,7 +134,7 @@ export default function ToolButtonPage() {
             </Button>
           </BaseTipArea>
           <BaseTipArea
-            position='bottom-start'
+            position='bottom'
             tooltip={t('ToolButton.ToolButtonPage.RemoveResidentsAndVehicles')}
           >
             <Button

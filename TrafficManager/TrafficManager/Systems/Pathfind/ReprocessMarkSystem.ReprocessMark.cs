@@ -57,7 +57,7 @@ namespace TrafficManager.Systems.Pathfind
         private JobHandle ScheduleReprocessMarkJob(in JobHandle dependsOn, EntityCommandBuffer commandBuffer)
         {
             JobHandle deps = dependsOn;
-            var requestCount = new NativeArray<int>(256, Allocator.TempJob);
+            var requestCount = new NativeArray<int>(1024, Allocator.TempJob);
             deps = new ReprocessMarkJob
             {
                 m_EntityType = SystemAPI.GetEntityTypeHandle(),

@@ -177,5 +177,6 @@
     "Shared.TrafficLightTool.Tooltips.Configure": "Configure",
     "Shared.TrafficLightTool.Tooltips.CreateGroup": "Create Group",
     "Shared.TrafficLightTool.Tooltips.RemoveMember": "Remove Member",
+    "ToolButton.ToolButtonPage.RemoveResidentsAndVehicles": "Remove Residents and Vehicles",
     "ToolButton.ToolButtonPage.RerunPathfinding": "Rerun Pathfinding"
 }

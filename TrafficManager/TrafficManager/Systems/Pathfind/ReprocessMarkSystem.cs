@@ -1,5 +1,6 @@
 using Game;
 using Game.Common;
+using Game.Pathfind;
 using Game.Simulation;
 using Game.Tools;
 using Game.Vehicles;
@@ -40,7 +41,7 @@ namespace TrafficManager.Systems.Pathfind
             m_NeedMarkEntityQuery = GetEntityQuery(
                 new EntityQueryDesc
                 {
-                    All = [ComponentType.ReadOnly<Target>(), ComponentType.ReadOnly<Car>()],
+                    All = [ComponentType.ReadOnly<PathOwner>(), ComponentType.ReadOnly<Target>()],
                     None = [ComponentType.ReadOnly<Deleted>(), ComponentType.ReadOnly<Temp>(), ComponentType.ReadOnly<PathfindReprocessRequest>()],
                 }
             );

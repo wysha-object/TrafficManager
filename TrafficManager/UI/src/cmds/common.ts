@@ -20,6 +20,10 @@ export function triggerRerunPathfinding(): void {
   trigger(mod.id, 'RerunPathfinding')
 }
 
+export function triggerRemoveResidentsAndVehicles(): void {
+  trigger(mod.id, 'RemoveResidentsAndVehicles')
+}
+
 export function triggerSetStorage(key: string, value: object): void {
   trigger(mod.id, 'SetStorage', key, JSON.stringify(value))
 }

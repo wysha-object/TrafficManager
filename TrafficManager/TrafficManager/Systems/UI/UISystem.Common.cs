@@ -1,6 +1,9 @@
 using Colossal.UI.Binding;
+using Game.Common;
 using Game.Rendering;
+using Game.Vehicles;
 using TrafficManager.Models.UI;
+using Unity.Entities;
 using Unity.Mathematics;
 
 namespace TrafficManager.Systems.UI
@@ -19,6 +22,7 @@ namespace TrafficManager.Systems.UI
 
             AddBinding(new TriggerBinding<float3, float>(nameof(TrafficManager), "LookAt", LookAt));
             AddBinding(new TriggerBinding(nameof(TrafficManager), "RerunPathfinding", RerunPathfinding));
+            AddBinding(new TriggerBinding(nameof(TrafficManager), "RemoveResidentsAndVehicles", RemoveResidentsAndVehicles));
             AddBinding(new TriggerBinding<string, string>(nameof(TrafficManager), "SetStorage", SetStorage));
 
             AddBinding(new CallBinding<string, string>(nameof(TrafficManager), "GetStorage", GetStorage));
@@ -44,6 +48,14 @@ namespace TrafficManager.Systems.UI
         private void RerunPathfinding()
         {
             m_ReprocessMarkSystem.Reprocess = true;
+        }
+
+        private void RemoveResidentsAndVehicles()
+        {
+            EntityQuery entityQuery = SystemAPI.QueryBuilder().WithAll<Game.Creatures.Resident>().Build();
+            EntityManager.AddComponent<Deleted>(entityQuery);
+            EntityQuery entityQuery2 = SystemAPI.QueryBuilder().WithAll<Vehicle>().Build();
+            EntityManager.AddComponent<Deleted>(entityQuery2);
         }
 
         private void SetStorage(string key, string value)

@@ -1,6 +1,7 @@
 import TrafficLightToolSvg from 'assets/images/tool-button/traffic-light-tool.svg'
 import RoadRuleToolSvg from 'assets/images/tool-button/road-rule-tool.svg'
 import RerunPathfindingSvg from 'assets/images/tool-button/rerun-pathfinding.svg'
+import RemoveResidentsAndVehiclesSvg from 'assets/images/tool-button/remove-residents-and-vehicles.svg'
 
 import {
   triggerSetRoadRuleToolState,
@@ -18,7 +19,10 @@ import { TrafficLightToolState } from 'enums/traffic-light-tool'
 import { RoadRuleToolState } from 'enums/road-rule-tool'
 import TitleHeaderPanel from 'components/shared/title-header-row'
 import { showToolButtonBinding } from 'bindings'
-import { triggerRerunPathfinding } from 'cmds/common'
+import {
+  triggerRemoveResidentsAndVehicles,
+  triggerRerunPathfinding,
+} from 'cmds/common'
 
 export default function ToolButtonPage() {
   const trafficLightToolState = useGetTrafficLightToolStateValue()
@@ -113,9 +117,7 @@ export default function ToolButtonPage() {
             tooltip={t('ToolButton.ToolButtonPage.RerunPathfinding')}
           >
             <Button
-              onSelect={() => {
-                triggerRerunPathfinding()
-              }}
+              onSelect={() => triggerRerunPathfinding()}
               style={{
                 padding: '0.1em',
                 backgroundColor: 'var(--panelColorDark)',
@@ -123,6 +125,26 @@ export default function ToolButtonPage() {
               variant='round'
             >
               <RerunPathfindingSvg
+                style={{
+                  height: '2em',
+                  width: '2em',
+                }}
+              />
+            </Button>
+          </BaseTipArea>
+          <BaseTipArea
+            position='bottom-start'
+            tooltip={t('ToolButton.ToolButtonPage.RemoveResidentsAndVehicles')}
+          >
+            <Button
+              onSelect={() => triggerRemoveResidentsAndVehicles()}
+              style={{
+                padding: '0.1em',
+                backgroundColor: 'var(--panelColorDark)',
+              }}
+              variant='round'
+            >
+              <RemoveResidentsAndVehiclesSvg
                 style={{
                   height: '2em',
                   width: '2em',

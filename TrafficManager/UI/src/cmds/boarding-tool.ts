@@ -7,9 +7,7 @@ import { Entity } from 'cs2/bindings'
 const GetWaypoints = bindMap<Entity, Waypoint[]>(mod.id, 'GetWaypoints')
 
 export function useGetWaypointsValue(line: Entity): Waypoint[] {
-  const t = useMapValue(GetWaypoints, line)
-  console.log(t)
-  return t
+  return useMapValue(GetWaypoints, line)
 }
 
 export function triggerSetWaypoint(waypoint: Waypoint): void {

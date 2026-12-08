@@ -1,3 +1,5 @@
+import type { FieldState } from 'enums'
+
 export interface FieldValue<T> {
   state: FieldState
   value: T

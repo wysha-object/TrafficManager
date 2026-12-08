@@ -73,7 +73,7 @@ namespace TrafficManager.Models.UI
 
         public struct RoadRuleLane : IJsonReadable, IJsonWritable, IEquatable<RoadRuleLane>
         {
-            private bool resetToDefault;
+            private FieldValue<bool> resetToDefault;
             private int laneIndex;
             private float defaultSpeedLimit;
             private FieldValue<float> speedLimit;
@@ -88,24 +88,28 @@ namespace TrafficManager.Models.UI
 
             public void ReadFrom(LaneRules laneRules)
             {
-                resetToDefault = laneRules.m_Options.HasFlag(LaneRules.Options.ResetToDefault);
+                resetToDefault.ReadFrom(laneRules.m_Options, (ref value, source) => value = source.HasFlag(LaneRules.Options.ResetToDefault));
                 speedLimit.ReadFrom(laneRules.m_SpeedLimit, (ref value, source) => value = source * 1.8f);
             }
 
             public void ReadFrom(EdgeUtils.EdgeCompositionInfo edgeCompositionInfo)
             {
-                resetToDefault = true;
+                resetToDefault.ReadFrom(true, (ref value, source) => value = source);
                 speedLimit.ReadFrom(edgeCompositionInfo.m_DefaultSpeedLimit, (ref value, source) => value = source * 1.8f);
             }
 
             public void ApplyTo(ref LaneRules laneRules)
             {
-                laneRules.m_Options = resetToDefault ? (laneRules.m_Options | LaneRules.Options.ResetToDefault) : (laneRules.m_Options & ~LaneRules.Options.ResetToDefault);
+                resetToDefault.ApplyTo(
+                    ref laneRules.m_Options,
+                    (value, ref target) => target = value ? (target | LaneRules.Options.ResetToDefault) : (target & ~LaneRules.Options.ResetToDefault)
+                );
                 speedLimit.ApplyTo(ref laneRules.m_SpeedLimit, (value, ref target) => target = value / 1.8f);
             }
 
             public void Merge(RoadRuleLane other)
             {
+                resetToDefault.Merge(other.resetToDefault);
                 speedLimit.Merge(other.speedLimit);
             }
 
@@ -139,7 +143,10 @@ namespace TrafficManager.Models.UI
 
             public bool Equals(RoadRuleLane other)
             {
-                return laneIndex == other.laneIndex && defaultSpeedLimit.Equals(other.defaultSpeedLimit) && speedLimit.Equals(other.speedLimit);
+                return resetToDefault.Equals(other.resetToDefault)
+                    && laneIndex == other.laneIndex
+                    && defaultSpeedLimit.Equals(other.defaultSpeedLimit)
+                    && speedLimit.Equals(other.speedLimit);
             }
 
             public override bool Equals(object obj)
@@ -149,7 +156,7 @@ namespace TrafficManager.Models.UI
 
             public override int GetHashCode()
             {
-                return HashCode.Combine(laneIndex, defaultSpeedLimit, speedLimit);
+                return HashCode.Combine(resetToDefault, laneIndex, defaultSpeedLimit, speedLimit);
             }
 
             public static bool operator ==(RoadRuleLane left, RoadRuleLane right)

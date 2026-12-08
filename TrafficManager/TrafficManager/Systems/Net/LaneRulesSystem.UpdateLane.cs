@@ -2,6 +2,7 @@ using Game;
 using Game.Areas;
 using Game.Common;
 using Game.Net;
+using Game.Prefabs;
 using TrafficManager.Components;
 using Unity.Burst;
 using Unity.Burst.Intrinsics;
@@ -23,27 +24,40 @@ namespace TrafficManager.Systems.Net
             [ReadOnly]
             public ComponentTypeHandle<LaneRules> m_LaneRulesType;
 
-            public ComponentTypeHandle<CarLane> m_CarLaneType;
+            public ComponentTypeHandle<Game.Net.CarLane> m_CarLaneType;
 
             [ReadOnly]
             public ComponentLookup<Owner> m_OwnerLookup;
 
+            [ReadOnly]
+            public ComponentLookup<Composition> m_CompositionLookup;
+
+            [ReadOnly]
+            public ComponentLookup<RoadComposition> m_RoadCompositionLookup;
+
             public EntityCommandBuffer.ParallelWriter m_CommandBuffer;
 
-            public void Execute(in int unfilteredChunkIndex, in Entity entity, in LaneRules laneRules, ref CarLane carLane)
+            public void Execute(in int unfilteredChunkIndex, in Entity entity, in LaneRules laneRules, ref Game.Net.CarLane carLane)
             {
                 if ((laneRules.m_Options & LaneRules.Options.ResetToDefault) != 0)
                 {
                     m_CommandBuffer.RemoveComponent<LaneRules>(unfilteredChunkIndex, entity);
                     if (m_OwnerLookup.TryGetComponent(entity, out var owner))
                     {
-                        m_CommandBuffer.AddComponent<Updated>(unfilteredChunkIndex, owner.m_Owner);
+                        if (
+                            m_CompositionLookup.TryGetComponent(owner.m_Owner, out var composition)
+                            && m_RoadCompositionLookup.TryGetComponent(composition.m_Edge, out var roadComposition)
+                        )
+                        {
+                            carLane.m_SpeedLimit = roadComposition.m_SpeedLimit;
+                            carLane.m_DefaultSpeedLimit = roadComposition.m_SpeedLimit;
+                        }
                         m_CommandBuffer.AddComponent<ChangedDistrict>(unfilteredChunkIndex, owner.m_Owner);
                     }
                     return;
                 }
                 float speedLimit = laneRules.m_SpeedLimit;
-                float defaultSpeedLimit = math.clamp(laneRules.m_SpeedLimit, 0f, 120f);
+                float defaultSpeedLimit = math.clamp(laneRules.m_SpeedLimit, 0f, 120f / 1.8f);
                 if (carLane.m_SpeedLimit != speedLimit)
                 {
                     carLane.m_SpeedLimit = speedLimit;
@@ -81,8 +95,10 @@ namespace TrafficManager.Systems.Net
             {
                 m_EntityType = SystemAPI.GetEntityTypeHandle(),
                 m_LaneRulesType = SystemAPI.GetComponentTypeHandle<LaneRules>(true),
-                m_CarLaneType = SystemAPI.GetComponentTypeHandle<CarLane>(),
+                m_CarLaneType = SystemAPI.GetComponentTypeHandle<Game.Net.CarLane>(),
                 m_OwnerLookup = SystemAPI.GetComponentLookup<Owner>(true),
+                m_CompositionLookup = SystemAPI.GetComponentLookup<Composition>(true),
+                m_RoadCompositionLookup = SystemAPI.GetComponentLookup<RoadComposition>(true),
                 m_CommandBuffer = commandBuffer.AsParallelWriter(),
             }.ScheduleParallel(m_UpdatedLaneRulesQuery, JobHandle.CombineDependencies(deps, Dependency));
             return deps;

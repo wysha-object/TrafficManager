@@ -1,4 +1,5 @@
 import type { Entity } from 'cs2/utils'
+import type { FieldValue } from 'types'
 
 export type RoadRuleEdge = {
   edgeEntity: Entity
@@ -6,7 +7,7 @@ export type RoadRuleEdge = {
 }
 
 export interface RoadRuleLane {
-  resetToDefault: boolean
+  resetToDefault: FieldValue<boolean>
   laneIndex: number
   defaultSpeedLimit: number
   speedLimit: FieldValue<number>

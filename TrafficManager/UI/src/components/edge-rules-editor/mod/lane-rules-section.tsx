@@ -1,6 +1,7 @@
 import { triggerUpdateRoadRuleToolLaneRules } from 'cmds/road-rule-tool'
 import Range from 'components/common/range'
 import { PanelFoldout } from 'cs2/ui'
+import { FieldState } from 'enums'
 import { useTranslate } from 'hooks/translate'
 import type { RoadRuleLane } from 'types/road-rule-tool'
 
@@ -21,9 +22,10 @@ export default function LaneRulesSection(props: {
         defaultValue={lane.defaultSpeedLimit}
         enableTextField
         formatValue={(value) =>
-          lane.resetToDefault
+          lane.resetToDefault.state === FieldState.Applied &&
+          lane.resetToDefault.value
             ? t('Common.Default')
-            : `${Math.round(value * 10) / 10}${lane.speedLimit.state === 1 ? '*' : ''}`
+            : `${Math.round(value * 10) / 10}${lane.resetToDefault.state === FieldState.PartiallyApplied || lane.speedLimit.state === FieldState.PartiallyApplied ? '*' : ''}`
         }
         label={t('EdgeRulesEditor.RulesEditorPage.SpeedLimit')}
         onValueChange={(value, resetToDefault) => {
@@ -31,9 +33,12 @@ export default function LaneRulesSection(props: {
             selectedIndices.map((laneIndex) => ({
               ...lane,
               laneIndex,
-              resetToDefault: resetToDefault,
+              resetToDefault: {
+                state: FieldState.Applied,
+                value: resetToDefault,
+              },
               speedLimit: {
-                state: 0,
+                state: FieldState.Applied,
                 value: Math.max(0, Math.min(200, value)),
               },
             })),

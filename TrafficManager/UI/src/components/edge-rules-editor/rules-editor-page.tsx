@@ -17,6 +17,7 @@ import { BasePage } from 'components/base/base-page'
 import BaseTipArea from 'components/base/base-tip-area'
 import { Button, Scrollable } from 'cs2/ui'
 import { entityKey } from 'cs2/utils'
+import { FieldState } from 'enums'
 import { useTranslate } from 'hooks/translate'
 import { useState } from 'react'
 import type {
@@ -37,9 +38,11 @@ function mergeField<T>(
 ): FieldValue<T> {
   return {
     state:
-      first.state === 0 && next.state === 0 && first.value === next.value
-        ? 0
-        : 1,
+      first.state === FieldState.Applied &&
+      next.state === FieldState.Applied &&
+      first.value === next.value
+        ? FieldState.Applied
+        : FieldState.PartiallyApplied,
     value: first.value,
   }
 }
@@ -69,7 +72,11 @@ export default function RulesEditorPage() {
   for (const item of lanes) {
     if (!selectedIndices.includes(item.laneIndex)) continue
     lane = lane
-      ? { ...lane, speedLimit: mergeField(lane.speedLimit, item.speedLimit) }
+      ? {
+          ...lane,
+          resetToDefault: mergeField(lane.resetToDefault, item.resetToDefault),
+          speedLimit: mergeField(lane.speedLimit, item.speedLimit),
+        }
       : item
   }
   if (editLaneGroup) {
@@ -108,9 +115,15 @@ export default function RulesEditorPage() {
       masterLane: copiedMasterLane,
       slaveLane: copiedSlaveLane,
     } = copied
-    triggerUpdateRoadRuleToolLaneRules(
-      selectedIndices.map((laneIndex) => ({ ...copiedLane, laneIndex })),
-    )
+    if (
+      copiedLane.resetToDefault.state === FieldState.Applied &&
+      (copiedLane.resetToDefault.value ||
+        copiedLane.speedLimit.state === FieldState.Applied)
+    ) {
+      triggerUpdateRoadRuleToolLaneRules(
+        selectedIndices.map((laneIndex) => ({ ...copiedLane, laneIndex })),
+      )
+    }
     if (masterLane && copiedMasterLane) {
       triggerUpdateRoadRuleToolMasterLaneRules(
         selectedIndices.map((laneIndex) => ({

@@ -105,6 +105,7 @@ export default function ToolButtonPage() {
             </Button>
           </BaseTipArea>
         </div>
+        <div className='horizontal-divider-with-gap' />
         <div
           style={{
             display: 'flex',

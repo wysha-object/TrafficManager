@@ -24,8 +24,6 @@ namespace TrafficManager.Systems.UI
     {
         private RoadRuleToolSystem m_RoadRuleToolSystem;
 
-        private ReprocessMarkSystem m_ReprocessMarkSystem;
-
         public GetterValueBinding<List<UITypes.RoadRuleEdge>> GetRoadRuleToolEdgesBinding { get; set; }
 
         public GetterValueBinding<List<UITypes.RoadRuleLane>> GetRoadRuleToolLanesBinding { get; set; }
@@ -77,7 +75,6 @@ namespace TrafficManager.Systems.UI
         private void AddRoadRuleBindings()
         {
             m_RoadRuleToolSystem = World.GetOrCreateSystemManaged<RoadRuleToolSystem>();
-            m_ReprocessMarkSystem = World.GetOrCreateSystemManaged<ReprocessMarkSystem>();
 
             AddUpdateBinding(new GetterValueBinding<int>(nameof(TrafficManager), "GetRoadRuleToolState", GetRoadRuleToolState));
 

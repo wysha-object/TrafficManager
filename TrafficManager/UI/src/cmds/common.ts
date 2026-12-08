@@ -16,11 +16,15 @@ export function triggerLookAt(
   trigger(mod.id, 'LookAt', pivot, distance)
 }
 
-export function setStorage(key: string, value: object): void {
+export function triggerRerunPathfinding(): void {
+  trigger(mod.id, 'RerunPathfinding')
+}
+
+export function triggerSetStorage(key: string, value: object): void {
   trigger(mod.id, 'SetStorage', key, JSON.stringify(value))
 }
 
-export async function getStorage(key: string): Promise<object | null> {
+export async function callGetStorage(key: string): Promise<object | null> {
   const jsonString = await call<string>(mod.id, 'GetStorage', key)
   if (!jsonString) {
     return null

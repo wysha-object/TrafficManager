@@ -59,7 +59,6 @@
   "EdgeRulesEditor.EdgeListPage.EdgeEntity": "Segment #{{entity-index}}",
   "EdgeRulesEditor.EdgeListPage.SelectEdge": "Select road segments to edit their rules.",
   "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "Selected: {{count}}",
-  "EdgeRulesEditor.EdgeListPage.Title": "Road Rules",
   "EdgeRulesEditor.RulesEditorPage.Disallow": "Disallow",
   "EdgeRulesEditor.RulesEditorPage.FixedCost": "Fixed cost",
   "EdgeRulesEditor.RulesEditorPage.Forbidden": "Avoid",
@@ -148,5 +147,6 @@
   "Shared.TrafficLightTool.Tooltips.AddMember": "Add Member",
   "Shared.TrafficLightTool.Tooltips.Configure": "Configure",
   "Shared.TrafficLightTool.Tooltips.CreateGroup": "Create Group",
-  "Shared.TrafficLightTool.Tooltips.RemoveMember": "Remove Member"
+  "Shared.TrafficLightTool.Tooltips.RemoveMember": "Remove Member",
+  "ToolButton.ToolButtonPage.RerunPathfinding": "Rerun Pathfinding"
 }

@@ -1,4 +1,4 @@
-import { getStorage, setStorage } from 'cmds/common'
+import { callGetStorage, triggerSetStorage } from 'cmds/common'
 import {
   createContext,
   createElement,
@@ -51,7 +51,7 @@ export function createClipboard<T>(key: string): {
       )
 
       const loadClipboard = async () => {
-        const stored = (await getStorage(key)) as Clipboard<T>
+        const stored = (await callGetStorage(key)) as Clipboard<T>
         if (!stored) {
           setClipboard({ history: [], selectedIndex: -1 })
         } else {
@@ -63,7 +63,7 @@ export function createClipboard<T>(key: string): {
       }, [])
       useEffect(() => {
         if (!initialized) return
-        setStorage(key, clipboard)
+        triggerSetStorage(key, clipboard)
       }, [JSON.stringify(clipboard)])
 
       return createElement(context.Provider, {

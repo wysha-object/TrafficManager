@@ -10,79 +10,12 @@ namespace TrafficManager.Models.UI
     {
         public struct Camera : IEquatable<Camera>, IJsonWritable
         {
-            public float[] worldToCameraMatrix;
-            public float[] projectionMatrix;
-            public float nearClipPlane;
-            public int screenWidth;
-            public int screenHeight;
-            public PixelRectValue pixelRect;
-
-            public override bool Equals(object obj)
-            {
-                return obj is Camera camera && Equals(camera);
-            }
-
-            public bool Equals(Camera other)
-            {
-                return EqualityComparer<float[]>.Default.Equals(worldToCameraMatrix, other.worldToCameraMatrix)
-                    && EqualityComparer<float[]>.Default.Equals(projectionMatrix, other.projectionMatrix)
-                    && nearClipPlane == other.nearClipPlane
-                    && screenWidth == other.screenWidth
-                    && screenHeight == other.screenHeight
-                    && EqualityComparer<PixelRectValue>.Default.Equals(pixelRect, other.pixelRect);
-            }
-
-            public override int GetHashCode()
-            {
-                return HashCode.Combine(worldToCameraMatrix, projectionMatrix, nearClipPlane, screenWidth, screenHeight, pixelRect);
-            }
-
-            public void Write(IJsonWriter writer)
-            {
-                writer.TypeBegin(GetType().FullName);
-                writer.PropertyName(nameof(worldToCameraMatrix));
-                writer.Write(worldToCameraMatrix);
-                writer.PropertyName(nameof(projectionMatrix));
-                writer.Write(projectionMatrix);
-                writer.PropertyName(nameof(nearClipPlane));
-                writer.Write(nearClipPlane);
-                writer.PropertyName(nameof(screenWidth));
-                writer.Write(screenWidth);
-                writer.PropertyName(nameof(screenHeight));
-                writer.Write(screenHeight);
-                writer.PropertyName(nameof(pixelRect));
-                writer.Write(pixelRect);
-                writer.TypeEnd();
-            }
-
-            public static bool operator ==(Camera left, Camera right)
-            {
-                return left.Equals(right);
-            }
-
-            public static bool operator !=(Camera left, Camera right)
-            {
-                return !(left == right);
-            }
-
-            public static implicit operator Camera(UnityEngine.Camera camera)
-            {
-                return new Camera
-                {
-                    worldToCameraMatrix = ToRowMajorArray(camera.worldToCameraMatrix),
-                    projectionMatrix = ToRowMajorArray(camera.projectionMatrix),
-                    nearClipPlane = camera.nearClipPlane,
-                    screenWidth = Screen.width,
-                    screenHeight = Screen.height,
-                    pixelRect = new PixelRectValue
-                    {
-                        x = camera.pixelRect.x,
-                        y = camera.pixelRect.y,
-                        width = camera.pixelRect.width,
-                        height = camera.pixelRect.height,
-                    },
-                };
-            }
+            private float[] worldToCameraMatrix;
+            private float[] projectionMatrix;
+            private float nearClipPlane;
+            private int screenWidth;
+            private int screenHeight;
+            private PixelRectValue pixelRect;
 
             private static float[] ToRowMajorArray(Matrix4x4 matrix)
             {
@@ -106,28 +39,79 @@ namespace TrafficManager.Models.UI
                     matrix.m33,
                 ];
             }
-        }
 
-        public struct PixelRectValue : IEquatable<PixelRectValue>, IJsonWritable
-        {
-            public float x;
-            public float y;
-            public float width;
-            public float height;
+            public void ReadFrom(UnityEngine.Camera camera)
+            {
+                worldToCameraMatrix = ToRowMajorArray(camera.worldToCameraMatrix);
+                projectionMatrix = ToRowMajorArray(camera.projectionMatrix);
+                nearClipPlane = camera.nearClipPlane;
+                screenWidth = Screen.width;
+                screenHeight = Screen.height;
+                pixelRect.ReadFrom(camera.pixelRect);
+            }
+
+            public void Write(IJsonWriter writer)
+            {
+                writer.TypeBegin(GetType().FullName);
+                writer.PropertyName(nameof(worldToCameraMatrix));
+                writer.Write(worldToCameraMatrix);
+                writer.PropertyName(nameof(projectionMatrix));
+                writer.Write(projectionMatrix);
+                writer.PropertyName(nameof(nearClipPlane));
+                writer.Write(nearClipPlane);
+                writer.PropertyName(nameof(screenWidth));
+                writer.Write(screenWidth);
+                writer.PropertyName(nameof(screenHeight));
+                writer.Write(screenHeight);
+                writer.PropertyName(nameof(pixelRect));
+                writer.Write(pixelRect);
+                writer.TypeEnd();
+            }
+
+            public bool Equals(Camera other)
+            {
+                return EqualityComparer<float[]>.Default.Equals(worldToCameraMatrix, other.worldToCameraMatrix)
+                    && EqualityComparer<float[]>.Default.Equals(projectionMatrix, other.projectionMatrix)
+                    && nearClipPlane == other.nearClipPlane
+                    && screenWidth == other.screenWidth
+                    && screenHeight == other.screenHeight
+                    && EqualityComparer<PixelRectValue>.Default.Equals(pixelRect, other.pixelRect);
+            }
 
             public override bool Equals(object obj)
             {
-                return obj is PixelRectValue value && Equals(value);
-            }
-
-            public bool Equals(PixelRectValue other)
-            {
-                return x == other.x && y == other.y && width == other.width && height == other.height;
+                return obj is Camera camera && Equals(camera);
             }
 
             public override int GetHashCode()
             {
-                return HashCode.Combine(x, y, width, height);
+                return HashCode.Combine(worldToCameraMatrix, projectionMatrix, nearClipPlane, screenWidth, screenHeight, pixelRect);
+            }
+
+            public static bool operator ==(Camera left, Camera right)
+            {
+                return left.Equals(right);
+            }
+
+            public static bool operator !=(Camera left, Camera right)
+            {
+                return !(left == right);
+            }
+        }
+
+        public struct PixelRectValue : IEquatable<PixelRectValue>, IJsonWritable
+        {
+            private float x;
+            private float y;
+            private float width;
+            private float height;
+
+            public void ReadFrom(Rect source)
+            {
+                x = source.x;
+                y = source.y;
+                width = source.width;
+                height = source.height;
             }
 
             public void Write(IJsonWriter writer)
@@ -142,6 +126,21 @@ namespace TrafficManager.Models.UI
                 writer.PropertyName(nameof(height));
                 writer.Write(height);
                 writer.TypeEnd();
+            }
+
+            public bool Equals(PixelRectValue other)
+            {
+                return x == other.x && y == other.y && width == other.width && height == other.height;
+            }
+
+            public override bool Equals(object obj)
+            {
+                return obj is PixelRectValue value && Equals(value);
+            }
+
+            public override int GetHashCode()
+            {
+                return HashCode.Combine(x, y, width, height);
             }
 
             public static bool operator ==(PixelRectValue left, PixelRectValue right)

@@ -5,12 +5,11 @@ import CustomPhase from 'components/custom-phase'
 import LaneSignal from 'components/lane-signal'
 import EdgeRulesEditor from 'components/edge-rules-editor'
 import ToolButton from 'components/tool-button'
-import { bindLocalValue, useValue } from 'cs2/api'
+import { useValue } from 'cs2/api'
 import { ModRegistrar } from 'cs2/modding'
 import { Button } from 'cs2/ui'
 import { useTranslate } from 'hooks/translate'
-
-const showToolButtonBinding = bindLocalValue(true)
+import { showToolButtonBinding } from 'bindings'
 
 const register: ModRegistrar = (moduleRegistry) => {
   moduleRegistry.append('GameTopRight', () => <ModButton />)

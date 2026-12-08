@@ -62,7 +62,7 @@ export default function EdgeListPage() {
           onClose={() =>
             triggerSetRoadRuleToolState(RoadRuleToolState.Disabled)
           }
-          title={t('EdgeRulesEditor.EdgeListPage.Title')}
+          title={t('Shared.RoadRuleTool')}
         />
       }
       style={{

@@ -13,6 +13,7 @@ export default function TitleHeaderPanel(props: TitleHeaderPanelProps) {
     <div
       className='row'
       style={{
+        gap: '1em',
         justifyContent: 'space-between',
         height: '2em',
       }}

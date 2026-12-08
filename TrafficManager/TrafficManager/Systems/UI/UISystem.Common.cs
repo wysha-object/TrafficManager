@@ -18,6 +18,7 @@ namespace TrafficManager.Systems.UI
             );
 
             AddBinding(new TriggerBinding<float3, float>(nameof(TrafficManager), "LookAt", LookAt));
+            AddBinding(new TriggerBinding(nameof(TrafficManager), "RerunPathfinding", RerunPathfinding));
             AddBinding(new TriggerBinding<string, string>(nameof(TrafficManager), "SetStorage", SetStorage));
 
             AddBinding(new CallBinding<string, string>(nameof(TrafficManager), "GetStorage", GetStorage));
@@ -25,8 +26,9 @@ namespace TrafficManager.Systems.UI
 
         private UITypes.Camera? GetCamera()
         {
-            var rs = m_CameraUpdateSystem.activeCamera;
-            return rs;
+            var output = new UITypes.Camera();
+            output.ReadFrom(m_CameraUpdateSystem.activeCamera);
+            return output;
         }
 
         private void LookAt(float3 pivot, float distance)
@@ -37,6 +39,11 @@ namespace TrafficManager.Systems.UI
 
             controller.pivot = pivot;
             controller.zoom = distance;
+        }
+
+        private void RerunPathfinding()
+        {
+            m_ReprocessMarkSystem.Reprocess = true;
         }
 
         private void SetStorage(string key, string value)

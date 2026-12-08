@@ -1,5 +1,6 @@
-import TrafficLightToolIcon from './mod/traffic-light-tool-icon'
-import RoadRuleToolIcon from './mod/road-rule-tool-icon'
+import TrafficLightToolSvg from 'assets/images/tool-button/traffic-light-tool.svg'
+import RoadRuleToolSvg from 'assets/images/tool-button/road-rule-tool.svg'
+import RerunPathfindingSvg from 'assets/images/tool-button/rerun-pathfinding.svg'
 
 import {
   triggerSetRoadRuleToolState,
@@ -15,6 +16,9 @@ import { Button } from 'cs2/ui'
 import { useTranslate } from 'hooks/translate'
 import { TrafficLightToolState } from 'enums/traffic-light-tool'
 import { RoadRuleToolState } from 'enums/road-rule-tool'
+import TitleHeaderPanel from 'components/shared/title-header-row'
+import { showToolButtonBinding } from 'bindings'
+import { triggerRerunPathfinding } from 'cmds/common'
 
 export default function ToolButtonPage() {
   const trafficLightToolState = useGetTrafficLightToolStateValue()
@@ -24,22 +28,15 @@ export default function ToolButtonPage() {
   return (
     <BasePage
       header={
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            height: '100%',
-          }}
-        >
-          {t('Options.SECTION[TrafficManager.TrafficManager.Mod]')}
-        </div>
+        <TitleHeaderPanel
+          onClose={() =>
+            showToolButtonBinding.update(!showToolButtonBinding.value)
+          }
+          title={t('Options.SECTION[TrafficManager.TrafficManager.Mod]')}
+        />
       }
-      style={{
-        width: '10em',
-      }}
     >
-      <div>
+      <div style={{ display: 'flex', flexDirection: 'column' }}>
         <div
           style={{
             display: 'flex',
@@ -69,7 +66,12 @@ export default function ToolButtonPage() {
               }}
               variant='round'
             >
-              <TrafficLightToolIcon />
+              <TrafficLightToolSvg
+                style={{
+                  height: '2.5em',
+                  width: '2.5em',
+                }}
+              />
             </Button>
           </BaseTipArea>
           <BaseTipArea
@@ -90,7 +92,42 @@ export default function ToolButtonPage() {
               }}
               variant='round'
             >
-              <RoadRuleToolIcon />
+              <RoadRuleToolSvg
+                style={{
+                  height: '2.5em',
+                  width: '2.5em',
+                }}
+              />
+            </Button>
+          </BaseTipArea>
+        </div>
+        <div
+          style={{
+            display: 'flex',
+            gap: '0.5em',
+            padding: '0.5em',
+          }}
+        >
+          <BaseTipArea
+            position='bottom-start'
+            tooltip={t('ToolButton.ToolButtonPage.RerunPathfinding')}
+          >
+            <Button
+              onSelect={() => {
+                triggerRerunPathfinding()
+              }}
+              style={{
+                padding: '0.1em',
+                backgroundColor: 'var(--panelColorDark)',
+              }}
+              variant='round'
+            >
+              <RerunPathfindingSvg
+                style={{
+                  height: '2em',
+                  width: '2em',
+                }}
+              />
             </Button>
           </BaseTipArea>
         </div>

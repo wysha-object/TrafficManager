@@ -37,7 +37,10 @@ export default function TemplateSection(props: TemplateSectionProps) {
       }
       initialExpanded
     >
-      <TemplateContent {...props} key={props.index} />
+      <TemplateContent
+        {...props}
+        key={props.index}
+      />
     </PanelFoldout>
   )
 }
@@ -74,7 +77,10 @@ function TemplateContent(props: TemplateSectionProps) {
 
   return props.phase.bindWithTemplate ? (
     <>
-      <div className='row' style={{ justifyContent: 'space-between' }}>
+      <div
+        className='row'
+        style={{ justifyContent: 'space-between' }}
+      >
         <span>{t('CustomPhase.PhaseEditorPage.TemplateBoundWith')}</span>
         <span style={{ color: 'lightgreen' }}>{props.phase.bindTemplate}</span>
       </div>
@@ -126,9 +132,15 @@ function TemplateContent(props: TemplateSectionProps) {
       >
         <Dropdown
           content={templates.map((template, templateIndex) => (
-            <div key={template.name} style={{ display: 'flex' }}>
+            <div
+              key={template.name}
+              style={{ display: 'flex' }}
+            >
               <div style={{ flex: '1' }}>
-                <DropdownItem onChange={setSelection} value={template.name}>
+                <DropdownItem
+                  onChange={setSelection}
+                  value={template.name}
+                >
                   {template.name}
                 </DropdownItem>
               </div>

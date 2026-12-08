@@ -4,9 +4,79 @@ import perfectionist from 'eslint-plugin-perfectionist'
 import typescriptEslintParser from '@typescript-eslint/parser'
 import typescriptEslint from 'typescript-eslint'
 
+const PERFECTIONIST_SHARED_RULES = {
+  customGroups: [
+    {
+      elementNamePattern: '^inset((Block|Inline)(Start|End)?)?$',
+      groupName: 'inset',
+    },
+    {
+      elementNamePattern: '^(top|right|bottom|left)$',
+      groupName: 'offsets',
+    },
+    {
+      elementNamePattern:
+        '^(display|visibility|overflow|overflowX|overflowY|boxSizing)$',
+      groupName: 'display',
+    },
+    {
+      elementNamePattern:
+        '^(flex([A-Z].*)?|grid([A-Z].*)?|align[A-Z].*|justify[A-Z].*|place[A-Z].*|gap|rowGap|columnGap|order)$',
+      groupName: 'layout',
+    },
+    {
+      elementNamePattern:
+        '^(width|height|minWidth|minHeight|maxWidth|maxHeight|aspectRatio)$',
+      groupName: 'size',
+    },
+    {
+      elementNamePattern: '^viewBox$',
+      groupName: 'viewBox',
+    },
+    {
+      elementNamePattern:
+        '^(margin|padding)(Top|Right|Bottom|Left|Block(Start|End)?|Inline(Start|End)?)?$',
+      groupName: 'spacing',
+    },
+    {
+      elementNamePattern:
+        '^(color|font([A-Z].*)?|lineHeight|letterSpacing|text[A-Z].*|whiteSpace)$',
+      groupName: 'typography',
+    },
+    {
+      elementNamePattern: '^border(Bottom|Left|Right|Top)Color$',
+      groupName: 'borderSideColors',
+    },
+    {
+      elementNamePattern:
+        '^(background([A-Z].*)?|border([A-Z].*)?|boxShadow|fill|stroke([A-Z].*)?)$',
+      groupName: 'appearance',
+    },
+    {
+      elementNamePattern:
+        '^(opacity|filter|mask([A-Z].*)?|transform([A-Z].*)?)$',
+      groupName: 'effects',
+    },
+  ],
+  groups: [
+    'inset',
+    'offsets',
+    'display',
+    'layout',
+    'size',
+    'viewBox',
+    'spacing',
+    'typography',
+    'appearance',
+    'borderSideColors',
+    'effects',
+    'unknown',
+  ],
+}
+
 export default defineConfig([
   {
-    files: ['**/*.{js,jsx,ts,tsx}'],
+    files: ['**/*.{js,jsx,ts,tsx,svg}'],
     languageOptions: {
       parser: typescriptEslintParser,
       parserOptions: {
@@ -21,85 +91,16 @@ export default defineConfig([
       react,
     },
     rules: {
-      'perfectionist/sort-objects': ['warn', { partitionByComputedKey: true }],
-      'react/jsx-sort-props': ['warn'],
-    },
-  },
-  {
-    files: ['**/*.{jsx,tsx}'],
-    rules: {
+      'perfectionist/sort-jsx-props': [
+        'warn',
+        { ...PERFECTIONIST_SHARED_RULES },
+      ],
       'perfectionist/sort-objects': [
         'warn',
         {
-          customGroups: [
-            {
-              elementNamePattern: '^inset((Block|Inline)(Start|End)?)?$',
-              groupName: 'inset',
-            },
-            {
-              elementNamePattern: '^(top|right|bottom|left)$',
-              groupName: 'offsets',
-            },
-            {
-              elementNamePattern:
-                '^(display|visibility|overflow|overflowX|overflowY|boxSizing)$',
-              groupName: 'display',
-            },
-            {
-              elementNamePattern:
-                '^(flex([A-Z].*)?|grid([A-Z].*)?|align[A-Z].*|justify[A-Z].*|place[A-Z].*|gap|rowGap|columnGap|order)$',
-              groupName: 'layout',
-            },
-            {
-              elementNamePattern:
-                '^(width|height|minWidth|minHeight|maxWidth|maxHeight|aspectRatio)$',
-              groupName: 'size',
-            },
-            {
-              elementNamePattern:
-                '^(margin|padding)(Top|Right|Bottom|Left|Block(Start|End)?|Inline(Start|End)?)?$',
-              groupName: 'spacing',
-            },
-            {
-              elementNamePattern:
-                '^(color|font([A-Z].*)?|lineHeight|letterSpacing|text[A-Z].*|whiteSpace)$',
-              groupName: 'typography',
-            },
-            {
-              elementNamePattern: '^border(Bottom|Left|Right|Top)Color$',
-              groupName: 'borderSideColors',
-            },
-            {
-              elementNamePattern:
-                '^(background([A-Z].*)?|border([A-Z].*)?|boxShadow|fill|stroke([A-Z].*)?)$',
-              groupName: 'appearance',
-            },
-            {
-              elementNamePattern:
-                '^(opacity|filter|mask([A-Z].*)?|transform([A-Z].*)?)$',
-              groupName: 'effects',
-            },
-          ],
-          groups: [
-            'inset',
-            'offsets',
-            'display',
-            'layout',
-            'size',
-            'spacing',
-            'typography',
-            'appearance',
-            'borderSideColors',
-            'effects',
-            'unknown',
-          ],
+          ...PERFECTIONIST_SHARED_RULES,
           partitionByComputedKey: true,
-          useConfigurationIf: {
-            matchesAstSelector:
-              'JSXAttribute[name.name="style"] > JSXExpressionContainer > ObjectExpression',
-          },
         },
-        { partitionByComputedKey: true },
       ],
     },
   },

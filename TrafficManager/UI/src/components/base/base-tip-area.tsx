@@ -85,7 +85,11 @@ export default function BaseTipArea(props: BaseTipAreaProps) {
 
   return (
     <>
-      <div onMouseEnter={showTooltip} ref={containerRef} {...props}>
+      <div
+        onMouseEnter={showTooltip}
+        ref={containerRef}
+        {...props}
+      >
         {props.children}
       </div>
       {show &&

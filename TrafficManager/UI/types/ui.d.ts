@@ -634,15 +634,15 @@ declare module 'cs2/ui' {
     justifyLeft?: boolean
   }
   export const InfoRow: ({
+    left,
+    right,
+    justifyLeft,
     center,
     className,
     disableFocus,
     icon,
-    justifyLeft,
-    left,
     link,
     noShrinkRight,
-    right,
     subRow,
     subRowDimmed,
     tooltip,

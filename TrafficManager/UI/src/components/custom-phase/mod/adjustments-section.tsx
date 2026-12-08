@@ -53,6 +53,7 @@ export default function AdjustmentsSection(props: {
           </div>
         )}
         <Range
+          textFieldRegExp={'^\\d{0,3}$'}
           className='row-with-hover-effect'
           defaultValue={
             defaultTemplate?.minimumDuration ?? phase.minimumDuration
@@ -73,10 +74,10 @@ export default function AdjustmentsSection(props: {
             triggerUpdateCustomPhase(props.index, { ...phase, minimumDuration })
           }}
           range={{ max: 30, min: 0, step: 1, type: 'step' }}
-          textFieldRegExp={'^\\d{0,3}$'}
           value={phase.minimumDuration}
         />
         <Range
+          textFieldRegExp={'^\\d{0,3}$'}
           className='row-with-hover-effect'
           defaultValue={Math.min(
             defaultTemplate?.maximumDuration ?? phase.maximumDuration,
@@ -100,10 +101,10 @@ export default function AdjustmentsSection(props: {
             triggerUpdateCustomPhase(props.index, { ...phase, maximumDuration })
           }}
           range={{ max: unlimitedDuration, min: 5, step: 1, type: 'step' }}
-          textFieldRegExp={'^\\d{0,3}$'}
           value={Math.min(phase.maximumDuration, unlimitedDuration)}
         />
         <Range
+          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           className='row-with-hover-effect'
           defaultValue={
             defaultTemplate?.targetDurationMultiplier ??
@@ -126,10 +127,10 @@ export default function AdjustmentsSection(props: {
             })
           }}
           range={{ max: 10, min: 0.1, step: 0.1, type: 'step' }}
-          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           value={phase.targetDurationMultiplier}
         />
         <Range
+          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           className='row-with-hover-effect'
           defaultValue={
             defaultTemplate?.turnsSinceLastRunExponent ??
@@ -152,10 +153,10 @@ export default function AdjustmentsSection(props: {
             })
           }}
           range={{ max: 10, min: 0.1, step: 0.1, type: 'step' }}
-          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           value={phase.turnsSinceLastRunExponent}
         />
         <Range
+          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           className='row-with-hover-effect'
           defaultValue={
             defaultTemplate?.carLaneOccupiedMultiplier ??
@@ -178,10 +179,10 @@ export default function AdjustmentsSection(props: {
             })
           }}
           range={{ max: 10, min: 0.1, step: 0.1, type: 'step' }}
-          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           value={phase.carLaneOccupiedMultiplier}
         />
         <Range
+          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           className='row-with-hover-effect'
           defaultValue={
             defaultTemplate?.trackLaneOccupiedMultiplier ??
@@ -204,10 +205,10 @@ export default function AdjustmentsSection(props: {
             })
           }}
           range={{ max: 10, min: 0.1, step: 0.1, type: 'step' }}
-          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           value={phase.trackLaneOccupiedMultiplier}
         />
         <Range
+          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           className='row-with-hover-effect'
           defaultValue={
             defaultTemplate?.pedestrianLaneOccupiedMultiplier ??
@@ -233,10 +234,10 @@ export default function AdjustmentsSection(props: {
             })
           }}
           range={{ max: 10, min: 0.1, step: 0.1, type: 'step' }}
-          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           value={phase.pedestrianLaneOccupiedMultiplier}
         />
         <Range
+          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           className='row-with-hover-effect'
           defaultValue={
             defaultTemplate?.weightedWaitingMultiplier ??
@@ -259,7 +260,6 @@ export default function AdjustmentsSection(props: {
             })
           }}
           range={{ max: 10, min: 0.1, step: 0.1, type: 'step' }}
-          textFieldRegExp={'^\\d{0,3}(\\.\\d{0,2})?$'}
           value={phase.weightedWaitingMultiplier}
         />
       </div>

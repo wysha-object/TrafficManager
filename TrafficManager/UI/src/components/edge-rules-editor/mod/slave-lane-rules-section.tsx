@@ -42,12 +42,12 @@ export default function SlaveLaneRulesSection(props: {
             }
             triggerUpdateRoadRuleToolSlaveLaneRules(
               selectedIndices.map((laneIndex) => ({
-                laneIndex,
-                vehicleRules,
                 keepInLane: {
                   state: 0,
                   value: lane.keepInLane.state === 1 || !lane.keepInLane.value,
                 },
+                laneIndex,
+                vehicleRules,
               })),
             )
           }}
@@ -58,11 +58,11 @@ export default function SlaveLaneRulesSection(props: {
         onOptionChange={(vehicle, option) =>
           triggerUpdateRoadRuleToolSlaveLaneRules(
             selectedIndices.map((laneIndex) => ({
+              keepInLane: { ...lane.keepInLane, state: 1 },
               laneIndex,
               vehicleRules: vehicleRuleChange(lane.vehicleRules, vehicle, {
                 option,
               }),
-              keepInLane: { ...lane.keepInLane, state: 1 },
             })),
           )
         }

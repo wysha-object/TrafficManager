@@ -143,7 +143,10 @@ export default function RulesEditorPage() {
               padding: '0 0.5em',
             }}
           >
-            <BaseTipArea position='top-end' tooltip={t('Common.Copy')}>
+            <BaseTipArea
+              position='top-end'
+              tooltip={t('Common.Copy')}
+            >
               <Button
                 onSelect={() =>
                   lane && setCopied({ lane, masterLane, slaveLane })
@@ -154,8 +157,15 @@ export default function RulesEditorPage() {
               </Button>
             </BaseTipArea>
             <div className='vertical-gap' />
-            <BaseTipArea position='top-end' tooltip={t('Common.Paste')}>
-              <Button disabled={!copied} onSelect={pasteRules} variant='round'>
+            <BaseTipArea
+              position='top-end'
+              tooltip={t('Common.Paste')}
+            >
+              <Button
+                disabled={!copied}
+                onSelect={pasteRules}
+                variant='round'
+              >
                 <PasteIcon />
               </Button>
             </BaseTipArea>
@@ -214,7 +224,10 @@ export default function RulesEditorPage() {
       }}
     >
       {modeLanes.length > 0 && (
-        <div className='row' style={{ flexShrink: 0 }}>
+        <div
+          className='row'
+          style={{ flexShrink: 0 }}
+        >
           {modeLanes.map((item, index) => (
             <div
               key={item.laneIndex}
@@ -250,7 +263,10 @@ export default function RulesEditorPage() {
             <div
               key={`${edges.map((edge) => entityKey(edge.edgeEntity)).join(',')}:${mode}:${selectedIndices.join(',')}`}
             >
-              <LaneRulesSection lane={lane} selectedIndices={selectedIndices} />
+              <LaneRulesSection
+                lane={lane}
+                selectedIndices={selectedIndices}
+              />
               {masterLane && (
                 <MasterLaneRulesSection
                   lane={masterLane}

@@ -5,8 +5,8 @@ import { useTranslate } from 'hooks/translate'
 import type { CustomPhase, TrafficLightGroup } from 'types/traffic-light-tool'
 
 const rowStyle = {
-  color: 'var(--textColorDim)',
   justifyContent: 'space-between',
+  color: 'var(--textColorDim)',
 }
 
 export default function StatisticsSection(props: {
@@ -58,23 +58,38 @@ export default function StatisticsSection(props: {
         <span>{t('CustomPhase.PhaseEditorPage.Priority')}</span>
         <span>{phase.priority}</span>
       </TipArea>
-      <div className='row-with-hover-effect' style={rowStyle}>
+      <div
+        className='row-with-hover-effect'
+        style={rowStyle}
+      >
         <span>{t('CustomPhase.PhaseEditorPage.TurnsSinceLastRun')}</span>
         <span>{phase.turnsSinceLastRun}</span>
       </div>
-      <div className='row-with-hover-effect' style={rowStyle}>
+      <div
+        className='row-with-hover-effect'
+        style={rowStyle}
+      >
         <span>{t('CustomPhase.PhaseEditorPage.PassedCarCount')}</span>
         <span>{(isCurrent ? group.passedCarCount : 0).toFixed(2)}</span>
       </div>
-      <div className='row-with-hover-effect' style={rowStyle}>
+      <div
+        className='row-with-hover-effect'
+        style={rowStyle}
+      >
         <span>{t('CustomPhase.PhaseEditorPage.CarLaneOccupied')}</span>
         <span>{phase.carLaneOccupied}</span>
       </div>
-      <div className='row-with-hover-effect' style={rowStyle}>
+      <div
+        className='row-with-hover-effect'
+        style={rowStyle}
+      >
         <span>{t('CustomPhase.PhaseEditorPage.TrackLaneOccupied')}</span>
         <span>{phase.trackLaneOccupied}</span>
       </div>
-      <div className='row-with-hover-effect' style={rowStyle}>
+      <div
+        className='row-with-hover-effect'
+        style={rowStyle}
+      >
         <span>{t('CustomPhase.PhaseEditorPage.PedestrianLaneOccupied')}</span>
         <span>{phase.pedestrianLaneOccupied}</span>
       </div>

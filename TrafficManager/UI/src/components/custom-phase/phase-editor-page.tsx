@@ -60,9 +60,15 @@ export default function PhaseEditorPage(props: { group: TrafficLightGroup }) {
         >
           {editing && selected === detailIndex && (
             <>
-              <TemplateSection index={detailIndex} phase={detail} />
+              <TemplateSection
+                index={detailIndex}
+                phase={detail}
+              />
               <div className='horizontal-divider' />
-              <AdjustmentsSection index={detailIndex} phase={detail} />
+              <AdjustmentsSection
+                index={detailIndex}
+                phase={detail}
+              />
               <div className='horizontal-divider' />
             </>
           )}

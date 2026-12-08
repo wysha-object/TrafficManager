@@ -17,17 +17,6 @@ export default function MasterLaneRulesSection(props: {
 
   return (
     <VehicleRulesRows
-      onOptionChange={(vehicle, option) =>
-        triggerUpdateRoadRuleToolMasterLaneRules(
-          selectedIndices.map((laneIndex) => ({
-            laneIndex,
-            vehicleRules: vehicleRuleChange(lane.vehicleRules, vehicle, {
-              fixedCost: 0,
-              option,
-            }),
-          })),
-        )
-      }
       onFixedCostChange={(vehicle, value) =>
         triggerUpdateRoadRuleToolMasterLaneRules(
           selectedIndices.map((laneIndex) => ({
@@ -35,6 +24,17 @@ export default function MasterLaneRulesSection(props: {
             vehicleRules: vehicleRuleChange(lane.vehicleRules, vehicle, {
               fixedCost: Math.min(65535, Math.max(0, Math.round(value))),
               option: 3,
+            }),
+          })),
+        )
+      }
+      onOptionChange={(vehicle, option) =>
+        triggerUpdateRoadRuleToolMasterLaneRules(
+          selectedIndices.map((laneIndex) => ({
+            laneIndex,
+            vehicleRules: vehicleRuleChange(lane.vehicleRules, vehicle, {
+              fixedCost: 0,
+              option,
             }),
           })),
         )

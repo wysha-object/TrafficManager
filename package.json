@@ -18,6 +18,8 @@
     "eslint": "^9.39.5",
     "eslint-plugin-perfectionist": "^5.14.0",
     "eslint-plugin-react": "^7.37.5",
+    "prettier": "3.10.2",
+    "prettierrc": "^0.0.0-5",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0"
   }

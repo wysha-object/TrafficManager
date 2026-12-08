@@ -103,7 +103,10 @@ export default function PhaseListPage(props: { group: TrafficLightGroup }) {
               const focused = selected === index
               return (
                 <div key={index}>
-                  <div className='row' style={{ padding: '0.25em' }}>
+                  <div
+                    className='row'
+                    style={{ padding: '0.25em' }}
+                  >
                     <div style={{ width: '1em', paddingLeft: '0.3em' }}>
                       {current === index && (
                         <SolidCircleIcon
@@ -158,7 +161,10 @@ export default function PhaseListPage(props: { group: TrafficLightGroup }) {
                             position='bottom'
                             tooltip={t('Common.Confirm')}
                           >
-                            <Button onSelect={() => select(-1)} variant='round'>
+                            <Button
+                              onSelect={() => select(-1)}
+                              variant='round'
+                            >
                               <CheckIcon />
                             </Button>
                           </BaseTipArea>

@@ -124,7 +124,10 @@ export default function Range(props: RangeProps) {
               tooltip={t(textFieldActive ? 'Common.Confirm' : 'Common.Edit')}
             >
               {textFieldActive ? (
-                <Button onSelect={submitTextField} variant='round'>
+                <Button
+                  onSelect={submitTextField}
+                  variant='round'
+                >
                   <CheckSvg />
                 </Button>
               ) : (
@@ -139,7 +142,10 @@ export default function Range(props: RangeProps) {
               )}
             </BaseTipArea>
           )}
-          <BaseTipArea position='bottom' tooltip={t('Common.ResetToDefault')}>
+          <BaseTipArea
+            position='bottom'
+            tooltip={t('Common.ResetToDefault')}
+          >
             <Button
               disabled={props.disabled}
               onSelect={() => {
@@ -156,7 +162,10 @@ export default function Range(props: RangeProps) {
           {props.tooltip && (
             <>
               <div className='vertical-gap' />
-              <BaseTipArea position='right-start' tooltip={props.tooltip}>
+              <BaseTipArea
+                position='right-start'
+                tooltip={props.tooltip}
+              >
                 <TipIcon />
               </BaseTipArea>
             </>

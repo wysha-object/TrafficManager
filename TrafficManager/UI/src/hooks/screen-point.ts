@@ -84,14 +84,14 @@ export function useGetScreenPoint() {
     usedZIndex.add(zIndex)
 
     return {
-      distance,
       left,
+      top: camera.screenHeight - bottom,
       opacity:
         distance > 500
           ? 1 - (distance - 500) / (MAX_DISPLAY_DISTANCE - 500)
           : 1,
+      distance,
       scale: referenceW / pointW,
-      top: camera.screenHeight - bottom,
       zIndex,
     }
   }

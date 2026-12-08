@@ -361,8 +361,18 @@ export default function LaneSignalPage<
             }}
           >
             <Sign
-              falseIcon={<PedestrianStopSvg height='1.3em' width='1.3em' />}
-              icon={<PedestrianGoSvg height='1.3em' width='1.3em' />}
+              falseIcon={
+                <PedestrianStopSvg
+                  height='1.3em'
+                  width='1.3em'
+                />
+              }
+              icon={
+                <PedestrianGoSvg
+                  height='1.3em'
+                  width='1.3em'
+                />
+              }
               onClick={() => {
                 const newSignals: SignValues<SignalMask> = {
                   ...signals,
@@ -386,14 +396,18 @@ export default function LaneSignalPage<
 
 function StraightSvg() {
   return (
-    <svg height='100%' viewBox='0 0 100 100' width='100%'>
+    <svg
+      height='100%'
+      width='100%'
+      viewBox='0 0 100 100'
+    >
       <text
-        dominantBaseline='middle'
-        fill='currentColor'
         fontFamily='Overpass'
         fontSize={85}
         fontWeight='700'
         textAnchor='middle'
+        fill='currentColor'
+        dominantBaseline='middle'
         x={50}
         y={80}
       >
@@ -405,14 +419,18 @@ function StraightSvg() {
 
 function LeftSvg() {
   return (
-    <svg height='100%' viewBox='0 0 100 100' width='100%'>
+    <svg
+      height='100%'
+      width='100%'
+      viewBox='0 0 100 100'
+    >
       <text
-        dominantBaseline='middle'
-        fill='currentColor'
         fontFamily='Overpass'
         fontSize={85}
         fontWeight='700'
         textAnchor='middle'
+        fill='currentColor'
+        dominantBaseline='middle'
         x={50}
         y={80}
       >
@@ -424,14 +442,18 @@ function LeftSvg() {
 
 function RightSvg() {
   return (
-    <svg height='100%' viewBox='0 0 100 100' width='100%'>
+    <svg
+      height='100%'
+      width='100%'
+      viewBox='0 0 100 100'
+    >
       <text
-        dominantBaseline='middle'
-        fill='currentColor'
         fontFamily='Overpass'
         fontSize={85}
         fontWeight='700'
         textAnchor='middle'
+        fill='currentColor'
+        dominantBaseline='middle'
         x={50}
         y={80}
       >
@@ -443,14 +465,18 @@ function RightSvg() {
 
 function UTurnLeftSvg() {
   return (
-    <svg height='100%' viewBox='0 0 100 100' width='100%'>
+    <svg
+      height='100%'
+      width='100%'
+      viewBox='0 0 100 100'
+    >
       <text
-        dominantBaseline='middle'
-        fill='currentColor'
         fontFamily='Overpass'
         fontSize={80}
         fontWeight='700'
         textAnchor='middle'
+        fill='currentColor'
+        dominantBaseline='middle'
         x={45}
         y={75}
       >
@@ -462,14 +488,18 @@ function UTurnLeftSvg() {
 
 function UTurnRightSvg() {
   return (
-    <svg height='100%' viewBox='0 0 100 100' width='100%'>
+    <svg
+      height='100%'
+      width='100%'
+      viewBox='0 0 100 100'
+    >
       <text
-        dominantBaseline='middle'
-        fill='currentColor'
         fontFamily='Overpass'
         fontSize={80}
         fontWeight='700'
         textAnchor='middle'
+        fill='currentColor'
+        dominantBaseline='middle'
         x={55}
         y={75}
       >
@@ -488,7 +518,11 @@ function Sign(props: {
   const icon = props.signal ? props.icon : (props.falseIcon ?? props.icon)
   const color = props.signal ? '#406040' : '#a03010'
   return (
-    <Button onClick={props.onClick} style={{ margin: '0.1em' }} variant='icon'>
+    <Button
+      onClick={props.onClick}
+      style={{ margin: '0.1em' }}
+      variant='icon'
+    >
       <SignIconContainer>
         <div style={{ flex: '1 0 0', color: color }}>{icon}</div>
       </SignIconContainer>

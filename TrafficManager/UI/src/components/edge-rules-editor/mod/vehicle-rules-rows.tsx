@@ -121,6 +121,7 @@ export default function VehicleRulesRows<
           </Dropdown>
         </div>
         <Range
+          textFieldRegExp='^[0-9]*$'
           className='row-with-hover-effect'
           defaultValue={0}
           disabled={
@@ -133,7 +134,6 @@ export default function VehicleRulesRows<
           onValueChange={(value) => props.onFixedCostChange?.(selected, value)}
           range={{ max: 65535, min: 0, step: 1, type: 'step' }}
           singleLine
-          textFieldRegExp='^[0-9]*$'
           value={firstRule.value.fixedCost ?? 0}
         />
       </div>

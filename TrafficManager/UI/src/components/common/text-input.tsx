@@ -76,11 +76,17 @@ export default function TextInput(props: TextInputProps) {
         tooltip={t(textFieldActive ? 'Common.Confirm' : 'Common.Edit')}
       >
         {textFieldActive ? (
-          <Button onSelect={submitTextField} variant='round'>
+          <Button
+            onSelect={submitTextField}
+            variant='round'
+          >
             <CheckSvg />
           </Button>
         ) : (
-          <Button onSelect={enableTextField} variant='round'>
+          <Button
+            onSelect={enableTextField}
+            variant='round'
+          >
             <EditSvg />
           </Button>
         )}

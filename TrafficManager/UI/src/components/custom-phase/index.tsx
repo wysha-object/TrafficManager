@@ -32,8 +32,16 @@ export default function CustomPhase() {
           maxHeight: '100%',
         }}
       >
-        <MemberListPage group={editing ? group : null} state={state} />
-        {editing && <PhaseListPage group={group} key={`phases:${groupKey}`} />}
+        <MemberListPage
+          group={editing ? group : null}
+          state={state}
+        />
+        {editing && (
+          <PhaseListPage
+            group={group}
+            key={`phases:${groupKey}`}
+          />
+        )}
       </div>
       {editing && (
         <PhaseEditorPage

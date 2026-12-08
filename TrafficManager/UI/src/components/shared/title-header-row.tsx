@@ -18,7 +18,10 @@ export default function TitleHeaderPanel(props: TitleHeaderPanelProps) {
       }}
     >
       <span>{props.title}</span>
-      <Button onSelect={props.onClose} variant='round'>
+      <Button
+        onSelect={props.onClose}
+        variant='round'
+      >
         <CloseIcon />
       </Button>
     </div>

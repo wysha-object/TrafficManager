@@ -243,6 +243,8 @@ namespace TrafficManager.Systems.Simulation
             [ReadOnly]
             public BufferLookup<ExtraBoardingVehicle> m_ExtraBoardingVehicleLookup;
 
+            public TrafficManager.Settings.Values m_Settings;
+
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
                 NativeArray<Entity> nativeArray = chunk.GetNativeArray(m_EntityType);
@@ -671,7 +673,8 @@ namespace TrafficManager.Systems.Simulation
                     }
                 }
                 else if (
-                    isPublicTransport
+                    m_Settings.m_EnableConcurrentBusBoarding
+                    && isPublicTransport
                     && (
                         publicTransport.m_State
                         & (PublicTransportFlags.Returning | PublicTransportFlags.DummyTraffic | PublicTransportFlags.Evacuating | PublicTransportFlags.PrisonerTransport)
@@ -2020,6 +2023,7 @@ namespace TrafficManager.Systems.Simulation
                 m_CustomWaypointLookup = SystemAPI.GetComponentLookup<CustomWaypoint>(false),
                 m_PedestrianLaneLookup = SystemAPI.GetComponentLookup<Game.Net.PedestrianLane>(true),
                 m_ExtraBoardingVehicleLookup = SystemAPI.GetBufferLookup<ExtraBoardingVehicle>(true),
+                m_Settings = new TrafficManager.Settings.Values(Mod.s_Settings),
             }.ScheduleParallel(m_VehicleQuery, JobHandle.CombineDependencies(deps, Dependency));
             return deps;
         }

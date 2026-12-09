@@ -53,7 +53,7 @@ namespace TrafficManager
         public bool DisplayCurrentPhase { get; set; }
 
         [SettingsUIHidden]
-        public List<SettingTypes.CustomPhaseTemplate> CustomPhaseTemplates { get; set; } = [];
+        public List<SettingTypes.CustomPhaseTemplate> CustomPhaseTemplates { get; set; }
 
         public CustomPhaseTemplate DefaultCustomPhaseTemplate
         {

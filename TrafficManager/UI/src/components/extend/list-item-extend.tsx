@@ -4,6 +4,7 @@ import { useTranslate } from 'hooks/translate'
 import { Waypoint } from 'types/boarding-tool'
 import { useGetWaypointsValue, triggerSetWaypoint } from 'cmds/boarding-tool'
 import BaseCheckbox from 'components/base/base-checkbox'
+import BaseTipArea from 'components/base/base-tip-area'
 import { entityKey } from 'cs2/utils'
 
 export const LineItemExtend: ModuleRegistryExtend = (CurrLineItem) => {
@@ -35,18 +36,24 @@ const WaypointItem = (props: { waypoint: Waypoint }) => {
       <div>{`#${props.waypoint.customWaypointEntity.index}`}</div>
       <div style={{ display: 'flex', alignItems: 'center', flex: '1' }}>
         <div style={{ flex: '1' }} />
-        <Button
-          onClick={() => {
-            triggerSetWaypoint({
-              customWaypointEntity: props.waypoint.customWaypointEntity,
-              isLinked: !props.waypoint.isLinked,
-            })
-          }}
-          variant='icon'
+        <BaseTipArea
+          position='right-start'
+          style={{ display: 'flex', alignItems: 'center' }}
+          tooltip={t('LineItemExtend.LinkToNextWaypoint.Tooltip')}
         >
-          <BaseCheckbox isChecked={props.waypoint.isLinked} />
-        </Button>
-        <div>{t('LineItemExtend.LinkToNextWaypoint')}</div>
+          <Button
+            onClick={() => {
+              triggerSetWaypoint({
+                customWaypointEntity: props.waypoint.customWaypointEntity,
+                isLinked: !props.waypoint.isLinked,
+              })
+            }}
+            variant='icon'
+          >
+            <BaseCheckbox isChecked={props.waypoint.isLinked} />
+          </Button>
+          <div>{t('LineItemExtend.LinkToNextWaypoint')}</div>
+        </BaseTipArea>
       </div>
     </div>
   )

@@ -25,43 +25,45 @@
 
     QQ: 760057820
 
-    ## Feature
+    This mod requires I18n EveryWhere. After subscribing to this mod and its dependency, restart
+    the game, even if you were already subscribed to I18n EveryWhere.
+
+    ## Features
 
     ### Traffic Light Tool
 
-    Customize the traffic lights at any intersection to look and work exactly the way you want.
+    Customize traffic light groups, phases, and lane signals.
 
-    - Traffic Light Group: Combine multiple small intersections into one large intersection,
-    allowing you to create complex intersection layouts.
+    - Traffic Light Groups: Group traffic lights at multiple intersections and control them
+    together.
 
-    - Template System: Change all phases using the same template across all saves at once, and
-    customize which template is used when creating new phases.
+    - Custom Phases: Configure lane signals and phase timing, link phases, and use manual control.
 
-    - Custom Name: Customize the names of intersections and phases.
+    - Templates: Save phase settings as templates, bind phases to them, and choose a default
+    template for new phases.
 
-    - Display Current Phase: Always show the current phase, allowing you to know the current state
-    of an intersection at any time.
+    - Custom Names: Name traffic light groups and phases.
 
-    In addition to these features, this mod includes many other thoughtful designs:
+    - Current Phase Overlay: Highlight lanes served by the current phase while the traffic light
+    tool is active.
 
-    - When viewing an intersection, you can click another intersection to immediately switch the
-    viewing target.
-
-    - Only the most useful features are included, without a complicated UI interface.
+    - Default Signal Plans: Configure options such as protected centre turns, split phasing,
+    always-green kerbside turns, and an exclusive pedestrian phase.
 
     ### Road Rule Tool
 
-    Restrict vehicles based on vehicle type.
-    You can prevent specific vehicles from using certain sides ( MasterLane ) or lanes (
-    SlaveLane ).
+    Configure rules for lane groups and individual lanes on selected road segments.
+    Control how different vehicle types use them, set speed limits, and discourage lane changes.
 
     ### Boarding Tool
 
-    Controls vehicle boarding behavior
+    Configure vehicle boarding behavior.
 
-    - Link a waypoint to the next waypoint. Continuously linked waypoints form a waypoint group. A
-    waypoint group is treated as a single large waypoint, and the vehicle will select only one
-    waypoint within the group for boarding.
+    - Linked Waypoints: Link consecutive waypoints as alternatives in a group. Vehicles normally
+    select one waypoint from each group.
+
+    - Simultaneous Bus Boarding: Optionally allow multiple buses to board passengers at the same
+    stop at the same time.
 
     ## Support
 
@@ -131,7 +133,10 @@
 
   <!--Dependency
     for the mod, can be set multiple times-->
-  <Dependency Id="75426" DisplayName="I18n EveryWhere" />
+  <Dependency
+    Id="75426"
+    DisplayName="I18n EveryWhere"
+    />
 
   <!--Change
     log for new version. Single line or multi line. Supports minimal markdown subset-->
@@ -139,9 +144,24 @@
 
   <!--External
     link. supported types are discord, github, youtube, twitch, x, paypal, patreon-->
-  <ExternalLink Type="discord" Url="https://discord.gg/jhwjtNHukX" />
-  <ExternalLink Type="github" Url="https://github.com/wysha-object/TrafficManager" />
-  <ExternalLink Type="youtube" Url="https://www.youtube.com/@StarsSail" />
-  <ExternalLink Type="paypal" Url="https://paypal.me/SSObject" />
-  <ExternalLink Type="crowdin" Url="https://crowdin.com/project/trafficmanager" />
+  <ExternalLink
+    Type="discord"
+    Url="https://discord.gg/jhwjtNHukX"
+    />
+  <ExternalLink
+    Type="github"
+    Url="https://github.com/wysha-object/TrafficManager"
+    />
+  <ExternalLink
+    Type="youtube"
+    Url="https://www.youtube.com/@StarsSail"
+    />
+  <ExternalLink
+    Type="paypal"
+    Url="https://paypal.me/SSObject"
+    />
+  <ExternalLink
+    Type="crowdin"
+    Url="https://crowdin.com/project/trafficmanager"
+    />
 </Publish>

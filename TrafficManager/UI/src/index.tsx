@@ -1,4 +1,5 @@
 import 'assets/styles/index.scss'
+import LogoSvg from 'assets/images/tool-button/logo.svg'
 import BaseTipArea from 'components/base/base-tip-area'
 
 import CustomPhase from 'components/custom-phase'
@@ -37,7 +38,9 @@ function ModButton() {
             showToolButtonBinding.update(!showToolButtonBinding.value)
           }
           variant='floating'
-        />
+        >
+          <LogoSvg style={{ height: '3em', width: '3em', padding: '-1em' }} />
+        </Button>
       </BaseTipArea>
     </div>
   )

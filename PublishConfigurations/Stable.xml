@@ -17,94 +17,94 @@
     Value="This is a long description" /-->
   <LongDescription>
 
-    # Traffic Manager
+# Traffic Manager
 
-    哔哩哔哩:
-    [https://space.bilibili.com/3546726445091690](https://space.bilibili.com/3546726445091690)
-    YouTube: [https://www.youtube.com/@StarsSail](https://www.youtube.com/@StarsSail)
+哔哩哔哩:
+[https://space.bilibili.com/3546726445091690](https://space.bilibili.com/3546726445091690)
+YouTube: [https://www.youtube.com/@StarsSail](https://www.youtube.com/@StarsSail)
 
-    QQ: 760057820
+QQ: 760057820
 
-    This mod requires I18n EveryWhere. After subscribing to this mod and its dependency, restart
-    the game, even if you were already subscribed to I18n EveryWhere.
+This mod requires I18n EveryWhere. After subscribing to this mod and its dependency, restart
+the game, even if you were already subscribed to I18n EveryWhere.
 
-    ## Features
+## Features
 
-    ### Traffic Light Tool
+### Traffic Light Tool
 
-    Customize traffic light groups, phases, and lane signals.
+Customize traffic light groups, phases, and lane signals.
 
-    - Traffic Light Groups: Group traffic lights at multiple intersections and control them
-    together.
+- Traffic Light Groups: Group traffic lights at multiple intersections and control them
+together.
 
-    - Custom Phases: Configure lane signals and phase timing, link phases, and use manual control.
+- Custom Phases: Configure lane signals and phase timing, link phases, and use manual control.
 
-    - Templates: Save phase settings as templates, bind phases to them, and choose a default
-    template for new phases.
+- Templates: Save phase settings as templates, bind phases to them, and choose a default
+template for new phases.
 
-    - Custom Names: Name traffic light groups and phases.
+- Custom Names: Name traffic light groups and phases.
 
-    - Current Phase Overlay: Highlight lanes served by the current phase while the traffic light
-    tool is active.
+- Current Phase Overlay: Highlight lanes served by the current phase while the traffic light
+tool is active.
 
-    - Default Signal Plans: Configure options such as protected centre turns, split phasing,
-    always-green kerbside turns, and an exclusive pedestrian phase.
+- Default Signal Plans: Configure options such as protected centre turns, split phasing,
+always-green kerbside turns, and an exclusive pedestrian phase.
 
-    ### Road Rule Tool
+### Road Rule Tool
 
-    Configure rules for lane groups and individual lanes on selected road segments.
-    Control how different vehicle types use them, set speed limits, and discourage lane changes.
+Configure rules for lane groups and individual lanes on selected road segments.
+Control how different vehicle types use them, set speed limits, and discourage lane changes.
 
-    ### Boarding Tool
+### Boarding Tool
 
-    Configure vehicle boarding behavior.
+Configure vehicle boarding behavior.
 
-    - Linked Waypoints: Link consecutive waypoints as alternatives in a group. Vehicles normally
-    select one waypoint from each group.
+- Linked Waypoints: Link consecutive waypoints as alternatives in a group. Vehicles normally
+select one waypoint from each group.
 
-    - Simultaneous Bus Boarding: Optionally allow multiple buses to board passengers at the same
-    stop at the same time.
+- Simultaneous Bus Boarding: Optionally allow multiple buses to board passengers at the same
+stop at the same time.
 
-    ## Support
+## Support
 
-    If you find this mod helpful, please consider giving it a star !
+If you find this mod helpful, please consider giving it a star !
 
-    ## Contribution
+## Contribution
 
-    Contributions are welcome.
+Contributions are welcome.
 
-    If you would like to help translate and improve this project, you can contribute through
-    Crowdin. You can help translate new languages, review existing translations, or improve
-    translations to make the project more accessible to users around the world.
+If you would like to help translate and improve this project, you can contribute through
+Crowdin. You can help translate new languages, review existing translations, or improve
+translations to make the project more accessible to users around the world.
 
-    Code contributions are also welcome on GitHub.
+Code contributions are also welcome on GitHub.
 
-    ## Comments
+## Comments
 
-    It is recommended to report issues on Github.
+It is recommended to report issues on Github.
 
-    Github &gt; QQ &gt; Discord &gt; Other
+Github &gt; QQ &gt; Discord &gt; Other
 
-    Wherever you report an issue, please make sure to describe it clearly.
+Wherever you report an issue, please make sure to describe it clearly.
 
-    - When reporting a bug, please provide as much detailed text description / game save files /
-    screenshots / logs, or any other relevant information that can help identify the issue.
+- When reporting a bug, please provide as much detailed text description / game save files /
+screenshots / logs, or any other relevant information that can help identify the issue.
 
-    - When requesting a feature, please provide as much detailed text description / images, or
-    anything else that can help clarify your request.
+- When requesting a feature, please provide as much detailed text description / images, or
+anything else that can help clarify your request.
 
-    ## Credits
+## Credits
 
-    - **krzychu124**: Provided guidance.
+- **krzychu124**: Provided guidance.
 
-    - **Contributors to slyh/Cities2-TrafficLightsEnhancement**:
-    - **slyh**: Did most of the work.
-    - **Other contributors to slyh/Cities2-TrafficLightsEnhancement**: See
-    [slyh/Cities2-TrafficLightsEnhancement](https://github.com/slyh/Cities2-TrafficLightsEnhancement)
-    for the full list of contributors.
+- **Contributors to slyh/Cities2-TrafficLightsEnhancement**:
+  - **slyh**: Did most of the work.
+  - **Other contributors to slyh/Cities2-TrafficLightsEnhancement**: See
+  [slyh/Cities2-TrafficLightsEnhancement](https://github.com/slyh/Cities2-TrafficLightsEnhancement)
+  for the full list of contributors.
 
-    - **translators**:
-    - **lion mitchell** (acelion19): Korean
+- **translators**:
+  - **lion mitchell** (acelion19): Korean
 
   </LongDescription>
 

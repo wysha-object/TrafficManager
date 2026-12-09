@@ -3409,10 +3409,11 @@ namespace TrafficManager.Systems.Simulation
                             ref m_TaxiData,
                             ref m_ConnectedRoutes,
                             ref m_RouteWaypointLookup,
-                            ref m_ExtraBoardingVehicleLookup,
                             out var vehicle,
                             out var testing,
-                            out var obsolete
+                            out var obsolete,
+                            ref m_CustomWaypointLookup,
+                            ref m_ExtraBoardingVehicleLookup
                         )
                     )
                     {

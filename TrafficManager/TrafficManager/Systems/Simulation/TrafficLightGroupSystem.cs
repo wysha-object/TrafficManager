@@ -31,6 +31,15 @@ namespace TrafficManager.Systems.Simulation
                 new EntityQueryDesc { All = [ComponentType.ReadWrite<TrafficLightGroup>()], None = [ComponentType.ReadOnly<Deleted>(), ComponentType.ReadOnly<Temp>()] }
             );
             RequireForUpdate(m_TrafficLightGroupQuery);
+            switch (Mod.s_Settings.TrafficLightGroupSystemSystemMode)
+            {
+                case TrafficManager.Settings.SystemMode.Disabled:
+                    Enabled = false;
+                    return;
+                case TrafficManager.Settings.SystemMode.Normal:
+                default:
+                    break;
+            }
         }
     }
 }

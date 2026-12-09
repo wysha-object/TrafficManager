@@ -17,9 +17,15 @@ namespace TrafficManager
         }
 
         public const string ADVANCED_TAB = "ADVANCED_TAB";
+        public const string ADVANCED_OPERATION_GROUP = "ADVANCED_OPERATION_GROUP";
         public const string ADVANCED_VANILLA_GROUP = "ADVANCED_VANILLA_GROUP";
         public const string ADVANCED_SYSTEMS_GROUP = "ADVANCED_SYSTEMS_GROUP";
         public const string ADVANCED_PATCHES_GROUP = "ADVANCED_PATCHES_GROUP";
+
+        [SettingsUISection(ADVANCED_TAB, ADVANCED_OPERATION_GROUP)]
+        [SettingsUIButton]
+        [SettingsUIConfirmation(null, null)]
+        public bool ApplyTLECompatibilityPreset { get; set; }
 
         [SettingsUISection(ADVANCED_TAB, ADVANCED_VANILLA_GROUP)]
         [SettingsUIDropdown(typeof(Settings), nameof(DisabledRestrictedNormalDropdownItems))]
@@ -64,6 +70,14 @@ namespace TrafficManager
         [SettingsUISection(ADVANCED_TAB, ADVANCED_SYSTEMS_GROUP)]
         [SettingsUIDropdown(typeof(Settings), nameof(DisabledRestrictedNormalDropdownItems))]
         public SystemMode PatchedTrafficLightInitializationSystemMode { get; set; }
+
+        [SettingsUISection(ADVANCED_TAB, ADVANCED_SYSTEMS_GROUP)]
+        [SettingsUIDropdown(typeof(Settings), nameof(DisabledNormalDropdownItems))]
+        public SystemMode TrafficLightGroupSystemSystemMode { get; set; }
+
+        [SettingsUISection(ADVANCED_TAB, ADVANCED_SYSTEMS_GROUP)]
+        [SettingsUIDropdown(typeof(Settings), nameof(DisabledNormalDropdownItems))]
+        public SystemMode TrafficLightMemberSystemMode { get; set; }
 
         [SettingsUISection(ADVANCED_TAB, ADVANCED_SYSTEMS_GROUP)]
         [SettingsUIDropdown(typeof(Settings), nameof(DisabledNormalDropdownItems))]

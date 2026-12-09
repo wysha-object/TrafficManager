@@ -18,6 +18,7 @@ namespace TrafficManager
         TRAFFICLIGHTTOOL_DEFAULTPHASE_GROUP,
         TRAFFICLIGHTTOOL_GIZMO_GROUP,
         BOARDINGTOOL_CONCURRENTBUSBOARDING_GROUP,
+        ADVANCED_OPERATION_GROUP,
         ADVANCED_VANILLA_GROUP,
         ADVANCED_SYSTEMS_GROUP,
         ADVANCED_PATCHES_GROUP
@@ -31,11 +32,6 @@ namespace TrafficManager
             : base(mod)
         {
             SetDefaults();
-        }
-
-        public bool IsNotInGame()
-        {
-            return GameManager.instance.gameMode != Game.GameMode.Game;
         }
 
         private void Normalize() { }
@@ -52,8 +48,6 @@ namespace TrafficManager
         {
             m_Storage = new Dictionary<string, string>();
 
-            ForceNodeUpdate = false;
-
             ProtectedCentreTurn = false;
             SplitPhasing = false;
 
@@ -68,6 +62,8 @@ namespace TrafficManager
 
             EnableConcurrentBusBoarding = false;
 
+            ApplyTLECompatibilityPreset = false;
+
             TrafficLightInitializationSystemMode = SystemMode.Disabled;
             TrafficLightSystemMode = SystemMode.Restricted;
             CarNavigationSystemMode = SystemMode.Disabled;
@@ -80,6 +76,8 @@ namespace TrafficManager
             TransportWatercraftAISystemMode = SystemMode.Disabled;
 
             PatchedTrafficLightInitializationSystemMode = SystemMode.Normal;
+            TrafficLightGroupSystemSystemMode = SystemMode.Normal;
+            TrafficLightMemberSystemMode = SystemMode.Normal;
             PatchedCarNavigationSystemMode = SystemMode.Normal;
             PatchedRoutesModifiedSystemMode = SystemMode.Normal;
             PatchedRoutePathSystemMode = SystemMode.Normal;

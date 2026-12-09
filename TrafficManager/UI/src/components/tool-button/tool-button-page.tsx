@@ -1,5 +1,6 @@
 import TrafficLightToolSvg from 'assets/images/tool-button/traffic-light-tool.svg'
 import RoadRuleToolSvg from 'assets/images/tool-button/road-rule-tool.svg'
+import ForceUpdateTrafficLightsSvg from 'assets/images/tool-button/force-update-traffic-lights.svg'
 import RerunPathfindingSvg from 'assets/images/tool-button/rerun-pathfinding.svg'
 import RemoveResidentsAndVehiclesSvg from 'assets/images/tool-button/remove-residents-and-vehicles.svg'
 
@@ -20,6 +21,7 @@ import { RoadRuleToolState } from 'enums/road-rule-tool'
 import TitleHeaderPanel from 'components/shared/title-header-row'
 import { showToolButtonBinding } from 'bindings'
 import {
+  triggerForceUpdateTrafficLights,
   triggerRemoveResidentsAndVehicles,
   triggerRerunPathfinding,
 } from 'cmds/common'
@@ -49,7 +51,7 @@ export default function ToolButtonPage() {
           }}
         >
           <BaseTipArea
-            position='bottom'
+            position='bottom-end'
             tooltip={t('Shared.TrafficLightTool')}
           >
             <Button
@@ -79,7 +81,7 @@ export default function ToolButtonPage() {
             </Button>
           </BaseTipArea>
           <BaseTipArea
-            position='bottom'
+            position='bottom-end'
             tooltip={t('Shared.RoadRuleTool')}
           >
             <Button
@@ -114,7 +116,27 @@ export default function ToolButtonPage() {
           }}
         >
           <BaseTipArea
-            position='bottom'
+            position='bottom-end'
+            tooltip={t('ToolButton.ToolButtonPage.ForceUpdateTrafficLights')}
+          >
+            <Button
+              onSelect={() => triggerForceUpdateTrafficLights()}
+              style={{
+                padding: '0.1em',
+                backgroundColor: 'var(--panelColorDark)',
+              }}
+              variant='round'
+            >
+              <ForceUpdateTrafficLightsSvg
+                style={{
+                  height: '2em',
+                  width: '2em',
+                }}
+              />
+            </Button>
+          </BaseTipArea>
+          <BaseTipArea
+            position='bottom-end'
             tooltip={t('ToolButton.ToolButtonPage.RerunPathfinding')}
           >
             <Button
@@ -134,7 +156,7 @@ export default function ToolButtonPage() {
             </Button>
           </BaseTipArea>
           <BaseTipArea
-            position='bottom'
+            position='bottom-end'
             tooltip={t('ToolButton.ToolButtonPage.RemoveResidentsAndVehicles')}
           >
             <Button

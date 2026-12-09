@@ -40,6 +40,15 @@ namespace TrafficManager.Systems.Simulation
                 }
             );
             RequireForUpdate(m_TrafficLightQuery);
+            switch (Mod.s_Settings.TrafficLightMemberSystemMode)
+            {
+                case TrafficManager.Settings.SystemMode.Disabled:
+                    Enabled = false;
+                    return;
+                case TrafficManager.Settings.SystemMode.Normal:
+                default:
+                    break;
+            }
         }
     }
 }

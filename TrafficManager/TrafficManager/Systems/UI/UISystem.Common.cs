@@ -21,6 +21,7 @@ namespace TrafficManager.Systems.UI
             );
 
             AddBinding(new TriggerBinding<float3, float>(nameof(TrafficManager), "LookAt", LookAt));
+            AddBinding(new TriggerBinding(nameof(TrafficManager), "ForceUpdateTrafficLights", ForceUpdateTrafficLights));
             AddBinding(new TriggerBinding(nameof(TrafficManager), "RerunPathfinding", RerunPathfinding));
             AddBinding(new TriggerBinding(nameof(TrafficManager), "RemoveResidentsAndVehicles", RemoveResidentsAndVehicles));
             AddBinding(new TriggerBinding<string, string>(nameof(TrafficManager), "SetStorage", SetStorage));
@@ -43,6 +44,12 @@ namespace TrafficManager.Systems.UI
 
             controller.pivot = pivot;
             controller.zoom = distance;
+        }
+
+        private void ForceUpdateTrafficLights()
+        {
+            EntityQuery entityQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Game.Net.TrafficLights>());
+            EntityManager.AddComponent<Updated>(entityQuery);
         }
 
         private void RerunPathfinding()

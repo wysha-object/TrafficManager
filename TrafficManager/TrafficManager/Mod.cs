@@ -284,7 +284,7 @@ namespace TrafficManager
 
             s_Settings = new Settings(this);
             AssetDatabase.global.LoadSettings(nameof(TrafficManager), s_Settings);
-            s_Settings.Apply();
+            s_Settings.ApplyAndSave();
 
             SetupVanillaSystems(updateSystem);
             RegisterSystems(updateSystem);

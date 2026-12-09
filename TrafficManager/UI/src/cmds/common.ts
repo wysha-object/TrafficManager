@@ -16,6 +16,10 @@ export function triggerLookAt(
   trigger(mod.id, 'LookAt', pivot, distance)
 }
 
+export function triggerForceUpdateTrafficLights(): void {
+  trigger(mod.id, 'ForceUpdateTrafficLights')
+}
+
 export function triggerRerunPathfinding(): void {
   trigger(mod.id, 'RerunPathfinding')
 }

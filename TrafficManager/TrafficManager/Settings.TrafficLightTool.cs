@@ -27,12 +27,6 @@ namespace TrafficManager
         public const string TRAFFICLIGHTTOOL_DEFAULTPHASE_GROUP = "TRAFFICLIGHTTOOL_DEFAULTPHASE_GROUP";
         public const string TRAFFICLIGHTTOOL_GIZMO_GROUP = "TRAFFICLIGHTTOOL_GIZMO_GROUP";
 
-        [SettingsUISection(TRAFFICLIGHTTOOL_TAB, TRAFFICLIGHTTOOL_OPERATION_GROUP)]
-        [SettingsUIButton]
-        [SettingsUIConfirmation(null, null)]
-        [SettingsUIDisableByCondition(typeof(Settings), "IsNotInGame")]
-        public bool ForceNodeUpdate { get; set; }
-
         [SettingsUISection(TRAFFICLIGHTTOOL_TAB, TRAFFICLIGHTTOOL_DEFAULTSETUP_GROUP)]
         public bool ProtectedCentreTurn { get; set; }
 

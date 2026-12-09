@@ -9,7 +9,13 @@ import {
 import { createPortal } from 'react-dom'
 
 export interface BaseTipAreaProps extends HTMLAttributes<HTMLDivElement> {
-  position: 'top-end' | 'right' | 'right-start' | 'bottom' | 'bottom-start'
+  position:
+    | 'top-end'
+    | 'right'
+    | 'right-start'
+    | 'bottom'
+    | 'bottom-start'
+    | 'bottom-end'
   tooltip: React.ReactNode
 }
 
@@ -26,31 +32,39 @@ export default function BaseTipArea(props: BaseTipAreaProps) {
         setTooltipStyle({
           bottom: window.innerHeight - rect.top,
           right: window.innerWidth - rect.right,
-          ...topEndStyle,
+          marginBottom: '0.25em',
         })
       } else if (props.position == 'right') {
         setTooltipStyle({
           left: rect.right,
           top: rect.top + rect.height / 2,
-          ...rightStyle,
+          marginLeft: '0.25em',
+          transform: 'translate(0, -50%)',
         })
       } else if (props.position == 'right-start') {
         setTooltipStyle({
           left: rect.right,
           top: rect.top,
-          ...rightStartStyle,
+          marginLeft: '0.25em',
         })
       } else if (props.position == 'bottom') {
         setTooltipStyle({
           left: rect.left + rect.width / 2,
           top: rect.bottom,
-          ...bottomStyle,
+          marginTop: '0.25em',
+          transform: 'translate(-50%, 0)',
         })
       } else if (props.position == 'bottom-start') {
         setTooltipStyle({
           left: rect.left,
           top: rect.bottom,
-          ...bottomStartStyle,
+          marginTop: '0.25em',
+        })
+      } else if (props.position == 'bottom-end') {
+        setTooltipStyle({
+          right: window.innerWidth - rect.right,
+          top: rect.bottom,
+          marginTop: '0.25em',
         })
       }
       setShow(true)
@@ -116,26 +130,4 @@ export default function BaseTipArea(props: BaseTipAreaProps) {
         )}
     </>
   )
-}
-
-const topEndStyle: CSSProperties = {
-  marginBottom: '0.25em',
-}
-
-const rightStyle: CSSProperties = {
-  marginLeft: '0.25em',
-  transform: 'translate(0, -50%)',
-}
-
-const rightStartStyle: CSSProperties = {
-  marginLeft: '0.25em',
-}
-
-const bottomStyle: CSSProperties = {
-  marginTop: '0.25em',
-  transform: 'translate(-50%, 0)',
-}
-
-const bottomStartStyle: CSSProperties = {
-  marginTop: '0.25em',
 }

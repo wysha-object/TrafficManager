@@ -10,16 +10,21 @@ namespace TrafficManager.Systems.Settings
         {
             var settings = Mod.s_Settings;
             bool modified = false;
-            if (settings.ForceNodeUpdate)
+            if (settings.ApplyTLECompatibilityPreset)
             {
-                EntityQuery entityQuery = EntityManager.CreateEntityQuery(ComponentType.ReadOnly<Game.Net.TrafficLights>());
-                EntityManager.AddComponent<Updated>(entityQuery);
-                settings.ForceNodeUpdate = false;
+                settings.ApplyTLECompatibilityPreset = false;
                 modified = true;
+
+                settings.TrafficLightInitializationSystemMode = TrafficManager.Settings.SystemMode.Normal;
+                settings.TrafficLightSystemMode = TrafficManager.Settings.SystemMode.Normal;
+
+                settings.PatchedTrafficLightInitializationSystemMode = TrafficManager.Settings.SystemMode.Disabled;
+                settings.TrafficLightGroupSystemSystemMode = TrafficManager.Settings.SystemMode.Disabled;
+                settings.TrafficLightMemberSystemMode = TrafficManager.Settings.SystemMode.Disabled;
             }
             if (modified)
             {
-                settings.Apply();
+                settings.ApplyAndSave();
             }
         }
     }

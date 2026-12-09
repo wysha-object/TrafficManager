@@ -53,6 +53,6 @@
     />
   <ExternalLink
     Type="crowdin"
-    Url="https://crowdin.com/project/trafficmanager"
+    Url="https://crowdin.com/project/csiitrafficmanager"
     />
 </Publish>

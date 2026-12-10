@@ -178,47 +178,56 @@ namespace TrafficManager.Systems.Tool
                     }
                 }
             }
-
-            if (EntityManager.TryGetBuffer<TrafficLightMemberRef>(SelectedGroupEntity, true, out var trafficLightMemberRefBuffer))
             {
-                foreach (var trafficLightMemberRef in trafficLightMemberRefBuffer)
+                if (
+                    EntityManager.TryGetBuffer<TrafficLightMemberRef>(SelectedGroupEntity, true, out var trafficLightMemberRefBuffer)
+                    && EntityManager.TryGetComponent<TrafficLightGroup>(SelectedGroupEntity, out var trafficLightGroup)
+                    && EntityManager.TryGetBuffer<CustomPhase>(SelectedGroupEntity, true, out var customPhaseBuffer)
+                    && customPhaseBuffer.Length > 0
+                )
                 {
-                    if (EntityManager.TryGetBuffer<Game.Net.SubLane>(trafficLightMemberRef.m_TrafficLightMember, true, out var subLaneBuffer))
+                    foreach (var trafficLightMemberRef in trafficLightMemberRefBuffer)
                     {
-                        int displayIndex = 16;
-                        if (SelectedPhaseIndex >= 0)
+                        if (EntityManager.TryGetBuffer<Game.Net.SubLane>(trafficLightMemberRef.m_TrafficLightMember, true, out var subLaneBuffer))
                         {
-                            displayIndex = SelectedPhaseIndex;
-                        }
-                        else if (EntityManager.TryGetComponent<TrafficLightGroup>(SelectedGroupEntity, out var trafficLightGroup) && trafficLightGroup.m_ManualSignalGroup > 0)
-                        {
-                            displayIndex = trafficLightGroup.m_ManualSignalGroup - 1;
-                        }
-                        else if (EntityManager.TryGetComponent<TrafficLights>(trafficLightMemberRef.m_TrafficLightMember, out var trafficLights))
-                        {
-                            displayIndex = trafficLights.m_CurrentSignalGroup - 1;
-                        }
-                        foreach (var subLane in subLaneBuffer)
-                        {
-                            Entity subLaneEntity = subLane.m_SubLane;
-                            bool isPedestrian = EntityManager.TryGetComponent<Game.Net.PedestrianLane>(subLaneEntity, out var pedestrianLane);
-                            if (EntityManager.HasComponent<MasterLane>(subLaneEntity))
+                            int displayIndex = 16;
+                            if (SelectedPhaseIndex >= 0)
                             {
-                                continue;
+                                displayIndex = SelectedPhaseIndex;
                             }
-                            if (!EntityManager.HasComponent<Game.Net.CarLane>(subLaneEntity) && !EntityManager.HasComponent<Game.Net.TrackLane>(subLaneEntity) && !isPedestrian)
+                            else if (trafficLightGroup.m_ManualSignalGroup > 0)
                             {
-                                continue;
+                                displayIndex = trafficLightGroup.m_ManualSignalGroup - 1;
                             }
-                            if (isPedestrian && ((pedestrianLane.m_Flags & (PedestrianLaneFlags.Crosswalk | PedestrianLaneFlags.Unsafe)) != PedestrianLaneFlags.Crosswalk))
+                            else if (EntityManager.TryGetComponent<TrafficLights>(trafficLightMemberRef.m_TrafficLightMember, out var trafficLights))
                             {
-                                continue;
+                                displayIndex = trafficLights.m_CurrentSignalGroup - 1;
                             }
-                            if (EntityManager.TryGetComponent<LaneSignal>(subLaneEntity, out var laneSignal) && EntityManager.TryGetComponent<Curve>(subLaneEntity, out var curve))
+                            foreach (var subLane in subLaneBuffer)
                             {
-                                if ((laneSignal.m_GroupMask & 1 << displayIndex) != 0)
+                                Entity subLaneEntity = subLane.m_SubLane;
+                                bool isPedestrian = EntityManager.TryGetComponent<Game.Net.PedestrianLane>(subLaneEntity, out var pedestrianLane);
+                                if (EntityManager.HasComponent<MasterLane>(subLaneEntity))
                                 {
-                                    overlayBuffer.DrawCurve(Color.green, curve.m_Bezier, 0.3f);
+                                    continue;
+                                }
+                                if (!EntityManager.HasComponent<Game.Net.CarLane>(subLaneEntity) && !EntityManager.HasComponent<Game.Net.TrackLane>(subLaneEntity) && !isPedestrian)
+                                {
+                                    continue;
+                                }
+                                if (isPedestrian && ((pedestrianLane.m_Flags & (PedestrianLaneFlags.Crosswalk | PedestrianLaneFlags.Unsafe)) != PedestrianLaneFlags.Crosswalk))
+                                {
+                                    continue;
+                                }
+                                if (
+                                    EntityManager.TryGetComponent<LaneSignal>(subLaneEntity, out var laneSignal)
+                                    && EntityManager.TryGetComponent<Curve>(subLaneEntity, out var curve)
+                                )
+                                {
+                                    if ((laneSignal.m_GroupMask & 1 << displayIndex) != 0)
+                                    {
+                                        overlayBuffer.DrawCurve(Color.green, curve.m_Bezier, 0.3f);
+                                    }
                                 }
                             }
                         }

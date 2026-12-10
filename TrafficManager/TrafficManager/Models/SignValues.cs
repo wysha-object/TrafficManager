@@ -5,6 +5,8 @@ namespace TrafficManager.Models
 {
     public struct SignValues<T>
     {
+        public delegate void Action(ref T value);
+
         public struct TurnMasks
         {
             public T m_Straight;
@@ -24,21 +26,21 @@ namespace TrafficManager.Models
 
         public T m_Pedestrian;
 
-        public void ForEach(Func<T, T> action)
+        public void ForEach(Action action)
         {
-            m_Car.m_Straight = action(m_Car.m_Straight);
-            m_Car.m_Left = action(m_Car.m_Left);
-            m_Car.m_Right = action(m_Car.m_Right);
-            m_Car.m_UTurnLeft = action(m_Car.m_UTurnLeft);
-            m_Car.m_UTurnRight = action(m_Car.m_UTurnRight);
+            action(ref m_Car.m_Straight);
+            action(ref m_Car.m_Left);
+            action(ref m_Car.m_Right);
+            action(ref m_Car.m_UTurnLeft);
+            action(ref m_Car.m_UTurnRight);
 
-            m_Track.m_Straight = action(m_Track.m_Straight);
-            m_Track.m_Left = action(m_Track.m_Left);
-            m_Track.m_Right = action(m_Track.m_Right);
-            m_Track.m_UTurnLeft = action(m_Track.m_UTurnLeft);
-            m_Track.m_UTurnRight = action(m_Track.m_UTurnRight);
+            action(ref m_Track.m_Straight);
+            action(ref m_Track.m_Left);
+            action(ref m_Track.m_Right);
+            action(ref m_Track.m_UTurnLeft);
+            action(ref m_Track.m_UTurnRight);
 
-            m_Pedestrian = action(m_Pedestrian);
+            action(ref m_Pedestrian);
         }
     }
 }

@@ -178,5 +178,57 @@ namespace TrafficManager.Utils
             nodeEdgeArray.Sort(new EdgeInfo.AngleComparer());
             return nodeEdgeArray;
         }
+
+        public static LaneConnectionInfo GetFullLaneConnection(Entity nodeSubLaneEntity, NativeHashMap<Entity, LaneConnectionInfo> laneConnectionMap)
+        {
+            if (nodeSubLaneEntity == Entity.Null || !laneConnectionMap.ContainsKey(nodeSubLaneEntity))
+            {
+                return new LaneConnectionInfo();
+            }
+            LaneConnectionInfo laneConnection = laneConnectionMap[nodeSubLaneEntity];
+            if (laneConnection.m_SourceSubLane != Entity.Null)
+            {
+                int depth = 0;
+                while (laneConnection.m_SourceEdge == Entity.Null)
+                {
+                    var nextLaneConnection = laneConnectionMap[laneConnection.m_SourceSubLane];
+                    if (nextLaneConnection.m_SourceSubLane != Entity.Null)
+                    {
+                        laneConnection.m_SourceEdge = nextLaneConnection.m_SourceEdge;
+                        laneConnection.m_SourceSubLane = nextLaneConnection.m_SourceSubLane;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                    if (depth++ > 64)
+                    {
+                        break;
+                    }
+                }
+            }
+            if (laneConnection.m_DestSubLane != Entity.Null)
+            {
+                int depth = 0;
+                while (laneConnection.m_DestEdge == Entity.Null)
+                {
+                    var nextLaneConnection = laneConnectionMap[laneConnection.m_DestSubLane];
+                    if (nextLaneConnection.m_DestSubLane != Entity.Null)
+                    {
+                        laneConnection.m_DestEdge = nextLaneConnection.m_DestEdge;
+                        laneConnection.m_DestSubLane = nextLaneConnection.m_DestSubLane;
+                    }
+                    else
+                    {
+                        break;
+                    }
+                    if (depth++ > 64)
+                    {
+                        break;
+                    }
+                }
+            }
+            return laneConnection;
+        }
     }
 }

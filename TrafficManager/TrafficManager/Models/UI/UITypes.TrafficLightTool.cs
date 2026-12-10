@@ -30,14 +30,9 @@ namespace TrafficManager.Models.UI
                 this.perLane = nodeEdgeGroupMasks.m_Options.HasFlag(NodeEdgeGroupMasks.Options.PerLane);
                 this.memberEntity = memberEntity;
                 this.edgeEntity = nodeEdgeGroupMasks.m_Edge;
-                this.signals.ReadFrom(nodeEdgeGroupMasks.m_GroupMasks, (ref value, source) => value.ReadFromGroupMask(source));
+                this.signals.ReadFrom(nodeEdgeGroupMasks.m_GroupMasks, (ref value, source) => value.ReadFrom(source));
                 this.position = position;
                 this.width = width;
-            }
-
-            public void ReadFrom(Models.SignValues<int> count)
-            {
-                this.signals.ReadFrom(count, (ref value, source) => value.ReadFromCount(source));
             }
 
             public void ApplyTo(ref NodeEdgeGroupMasks target)
@@ -130,13 +125,8 @@ namespace TrafficManager.Models.UI
                 this.memberEntity = memberEntity;
                 this.edgeEntity = nodeSubLaneGroupMasks.m_Edge;
                 this.subLaneEntity = nodeSubLaneGroupMasks.m_SubLane;
-                this.signals.ReadFrom(nodeSubLaneGroupMasks.m_GroupMasks, (ref value, source) => value.ReadFromGroupMask(source));
+                this.signals.ReadFrom(nodeSubLaneGroupMasks.m_GroupMasks, (ref value, source) => value.ReadFrom(source));
                 this.position = position;
-            }
-
-            public void ReadFrom(Models.SignValues<int> count)
-            {
-                this.signals.ReadFrom(count, (ref value, source) => value.ReadFromCount(source));
             }
 
             public void ApplyTo(ref NodeSubLaneGroupMasks target)
@@ -211,19 +201,15 @@ namespace TrafficManager.Models.UI
             private int count;
             private bool[] signals;
 
-            public void ReadFromGroupMask(ushort groupMask)
+            public void ReadFrom(GroupMask groupMask)
             {
-                signals = MaskUtils.ToArray(groupMask);
+                count = groupMask.m_Count;
+                signals = MaskUtils.ToArray(groupMask.m_GroupMask);
             }
 
-            public void ReadFromCount(int count)
+            public void ApplyTo(ref GroupMask groupMask)
             {
-                this.count = count;
-            }
-
-            public void ApplyTo(ref ushort groupMask)
-            {
-                groupMask = MaskUtils.ToUshort(signals);
+                groupMask.m_GroupMask = MaskUtils.ToUshort(signals);
             }
 
             public void Read(IJsonReader reader)

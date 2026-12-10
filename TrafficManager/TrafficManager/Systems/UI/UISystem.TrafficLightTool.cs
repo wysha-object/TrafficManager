@@ -29,55 +29,6 @@ namespace TrafficManager.Systems.UI
         private GetterValueBinding<List<UITypes.CustomPhase>> GetCustomPhaseTemplatesBinding { get; set; }
         private GetterValueBinding<string> GetDefaultCustomPhaseTemplateNameBinding { get; set; }
 
-        private void UpdateSignalMasksCount(Entity lane, ref SignValues<int> count)
-        {
-            if (EntityManager.TryGetComponent<Game.Net.CarLane>(lane, out var carLane))
-            {
-                if ((carLane.m_Flags & CarLaneFlags.TurnLeft) != 0)
-                {
-                    count.m_Car.m_Left++;
-                }
-                else if ((carLane.m_Flags & CarLaneFlags.TurnRight) != 0)
-                {
-                    count.m_Car.m_Right++;
-                }
-                else if ((carLane.m_Flags & CarLaneFlags.UTurnLeft) != 0)
-                {
-                    count.m_Car.m_UTurnLeft++;
-                }
-                else if ((carLane.m_Flags & CarLaneFlags.UTurnRight) != 0)
-                {
-                    count.m_Car.m_UTurnRight++;
-                }
-                else
-                {
-                    count.m_Car.m_Straight++;
-                }
-            }
-            if (EntityManager.TryGetComponent<Game.Net.TrackLane>(lane, out var trackLane))
-            {
-                if ((trackLane.m_Flags & (TrackLaneFlags.TurnLeft)) != 0)
-                {
-                    count.m_Track.m_Left++;
-                }
-                else if ((trackLane.m_Flags & (TrackLaneFlags.TurnRight)) != 0)
-                {
-                    count.m_Track.m_Right++;
-                }
-                else
-                {
-                    count.m_Track.m_Straight++;
-                }
-            }
-            if (
-                EntityManager.TryGetComponent<Game.Net.PedestrianLane>(lane, out var pedestrianLane)
-                && ((pedestrianLane.m_Flags & (PedestrianLaneFlags.Crosswalk | PedestrianLaneFlags.Unsafe)) == PedestrianLaneFlags.Crosswalk)
-            )
-            {
-                count.m_Pedestrian++;
-            }
-        }
-
         private void UpdateTrafficLightTool()
         {
             if (m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing)
@@ -237,34 +188,6 @@ namespace TrafficManager.Systems.UI
 
                             var outputItem = new UITypes.TrafficLightEdge();
                             outputItem.ReadFrom(nodeEdgeGroupMasks, trafficLightMemberRef.m_TrafficLightMember, position, width);
-
-                            SignValues<int> count = new SignValues<int>();
-                            foreach (var kvp in laneConnectionMap)
-                            {
-                                if (EntityManager.HasComponent<MasterLane>(kvp.Key) || !EntityManager.HasComponent<LaneSignal>(kvp.Key))
-                                {
-                                    continue;
-                                }
-                                var isPedestrianLane = EntityManager.HasComponent<Game.Net.PedestrianLane>(kvp.Key);
-                                var laneConnection = laneConnectionMap[kvp.Key];
-                                var sourceEdge = laneConnection.m_SourceEdge;
-                                var sourceSubLane = laneConnection.m_SourceSubLane;
-                                if (isPedestrianLane)
-                                {
-                                    if (sourceEdge == Entity.Null)
-                                    {
-                                        sourceEdge = laneConnection.m_DestEdge;
-                                    }
-                                    sourceSubLane = kvp.Key;
-                                }
-                                if (!nodeEdgeGroupMasks.m_Edge.Equals(sourceEdge))
-                                {
-                                    continue;
-                                }
-                                UpdateSignalMasksCount(kvp.Key, ref count);
-                            }
-                            outputItem.ReadFrom(count);
-
                             output.Add(outputItem);
                         }
                     }
@@ -304,33 +227,6 @@ namespace TrafficManager.Systems.UI
 
                         var outputItem = new UITypes.TrafficLightLane();
                         outputItem.ReadFrom(nodeSubLaneGroupMasks, trafficLightMemberRef.m_TrafficLightMember, position);
-
-                        SignValues<int> count = new SignValues<int>();
-                        foreach (var kvp in laneConnectionMap)
-                        {
-                            if (EntityManager.HasComponent<MasterLane>(kvp.Key) || !EntityManager.HasComponent<LaneSignal>(kvp.Key))
-                            {
-                                continue;
-                            }
-                            var laneConnection = laneConnectionMap[kvp.Key];
-                            var sourceEdge = laneConnection.m_SourceEdge;
-                            var sourceSubLane = laneConnection.m_SourceSubLane;
-                            if (EntityManager.HasComponent<Game.Net.PedestrianLane>(kvp.Key))
-                            {
-                                if (sourceEdge == Entity.Null)
-                                {
-                                    sourceEdge = laneConnection.m_DestEdge;
-                                }
-                                sourceSubLane = kvp.Key;
-                            }
-                            if (!nodeSubLaneGroupMasks.m_SubLane.Equals(sourceSubLane))
-                            {
-                                continue;
-                            }
-                            UpdateSignalMasksCount(kvp.Key, ref count);
-                        }
-                        outputItem.ReadFrom(count);
-
                         output.Add(outputItem);
                     }
                 }
@@ -471,7 +367,7 @@ namespace TrafficManager.Systems.UI
                         for (int i = 0; i < edges.Length; i++)
                         {
                             var item = edges[i];
-                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.SetBit(mask, newIndex, false));
+                            item.m_GroupMasks.ForEach((ref groupMask) => groupMask.m_GroupMask = MaskUtils.SetBit(groupMask.m_GroupMask, newIndex, false));
                             edges[i] = item;
                         }
                     }
@@ -480,7 +376,7 @@ namespace TrafficManager.Systems.UI
                         for (int i = 0; i < lanes.Length; i++)
                         {
                             var item = lanes[i];
-                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.SetBit(mask, newIndex, false));
+                            item.m_GroupMasks.ForEach((ref groupMask) => groupMask.m_GroupMask = MaskUtils.SetBit(groupMask.m_GroupMask, newIndex, false));
                             lanes[i] = item;
                         }
                     }
@@ -513,7 +409,7 @@ namespace TrafficManager.Systems.UI
                         for (int i = 0; i < edges.Length; i++)
                         {
                             var item = edges[i];
-                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.CopyBit(mask, mask, index, newIndex));
+                            item.m_GroupMasks.ForEach((ref groupMask) => groupMask.m_GroupMask = MaskUtils.CopyBit(groupMask.m_GroupMask, groupMask.m_GroupMask, index, newIndex));
                             edges[i] = item;
                         }
                     }
@@ -522,7 +418,7 @@ namespace TrafficManager.Systems.UI
                         for (int i = 0; i < lanes.Length; i++)
                         {
                             var item = lanes[i];
-                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.CopyBit(mask, mask, index, newIndex));
+                            item.m_GroupMasks.ForEach((ref groupMask) => groupMask.m_GroupMask = MaskUtils.CopyBit(groupMask.m_GroupMask, groupMask.m_GroupMask, index, newIndex));
                             lanes[i] = item;
                         }
                     }
@@ -558,7 +454,7 @@ namespace TrafficManager.Systems.UI
                         for (int i = 0; i < edges.Length; i++)
                         {
                             var item = edges[i];
-                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.RemoveBit(mask, index));
+                            item.m_GroupMasks.ForEach((ref groupMask) => groupMask.m_GroupMask = MaskUtils.RemoveBit(groupMask.m_GroupMask, index));
                             edges[i] = item;
                         }
                     }
@@ -567,7 +463,7 @@ namespace TrafficManager.Systems.UI
                         for (int i = 0; i < lanes.Length; i++)
                         {
                             var item = lanes[i];
-                            item.m_GroupMasks.ForEach(mask => mask = MaskUtils.RemoveBit(mask, index));
+                            item.m_GroupMasks.ForEach((ref groupMask) => groupMask.m_GroupMask = MaskUtils.RemoveBit(groupMask.m_GroupMask, index));
                             lanes[i] = item;
                         }
                     }
@@ -605,7 +501,7 @@ namespace TrafficManager.Systems.UI
                         for (int i = 0; i < edges.Length; i++)
                         {
                             var item = edges[i];
-                            item.m_GroupMasks.ForEach(mask => MaskUtils.SwapBit(mask, first, second));
+                            item.m_GroupMasks.ForEach((ref groupMask) => groupMask.m_GroupMask = MaskUtils.SwapBit(groupMask.m_GroupMask, first, second));
                             edges[i] = item;
                         }
                     }
@@ -614,7 +510,7 @@ namespace TrafficManager.Systems.UI
                         for (int i = 0; i < lanes.Length; i++)
                         {
                             var item = lanes[i];
-                            item.m_GroupMasks.ForEach(mask => MaskUtils.SwapBit(mask, first, second));
+                            item.m_GroupMasks.ForEach((ref groupMask) => groupMask.m_GroupMask = MaskUtils.SwapBit(groupMask.m_GroupMask, first, second));
                             lanes[i] = item;
                         }
                     }

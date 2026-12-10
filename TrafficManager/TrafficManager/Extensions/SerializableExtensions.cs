@@ -5,6 +5,27 @@ namespace TrafficManager.Extensions
 {
     public static class SerializableExtensions
     {
+        public static void Read<T>(this IReader reader, out SignValues<T> value)
+            where T : unmanaged, ISerializable
+        {
+            reader.Read(out ushort schemaVersion);
+
+            reader.Read(out value.m_Car);
+            reader.Read(out value.m_Track);
+            reader.Read(out value.m_Pedestrian);
+        }
+
+        public static void Write<T>(this IWriter writer, SignValues<T> value)
+            where T : unmanaged, ISerializable
+        {
+            ushort schemaVersion = 1;
+            writer.Write(schemaVersion);
+
+            writer.Write(value.m_Car);
+            writer.Write(value.m_Track);
+            writer.Write(value.m_Pedestrian);
+        }
+
         public static void Read(this IReader reader, out SignValues<ushort> value)
         {
             reader.Read(out ushort schemaVersion);
@@ -22,6 +43,31 @@ namespace TrafficManager.Extensions
             writer.Write(value.m_Car);
             writer.Write(value.m_Track);
             writer.Write(value.m_Pedestrian);
+        }
+
+        public static void Read<T>(this IReader reader, out SignValues<T>.TurnMasks value)
+            where T : unmanaged, ISerializable
+        {
+            reader.Read(out ushort schemaVersion);
+
+            reader.Read(out value.m_Straight);
+            reader.Read(out value.m_Left);
+            reader.Read(out value.m_Right);
+            reader.Read(out value.m_UTurnLeft);
+            reader.Read(out value.m_UTurnRight);
+        }
+
+        public static void Write<T>(this IWriter writer, SignValues<T>.TurnMasks value)
+            where T : unmanaged, ISerializable
+        {
+            ushort schemaVersion = 1;
+            writer.Write(schemaVersion);
+
+            writer.Write(value.m_Straight);
+            writer.Write(value.m_Left);
+            writer.Write(value.m_Right);
+            writer.Write(value.m_UTurnLeft);
+            writer.Write(value.m_UTurnRight);
         }
 
         public static void Read(this IReader reader, out SignValues<ushort>.TurnMasks value)

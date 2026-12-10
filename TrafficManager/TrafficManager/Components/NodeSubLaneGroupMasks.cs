@@ -11,7 +11,7 @@ namespace TrafficManager.Components
 
         public Entity m_SubLane;
 
-        public SignValues<ushort> m_GroupMasks;
+        public SignValues<GroupMask> m_GroupMasks;
 
         public void Deserialize<TReader>(TReader reader)
             where TReader : IReader

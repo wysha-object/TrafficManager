@@ -37,7 +37,7 @@ namespace TrafficManager.Utils
                     continue;
                 }
                 var isPedestrianLane = pedestrianLaneLookup.TryGetComponent(subLane.m_SubLane, out var pedestrianLane);
-                var laneConnection = laneConnectionMap[subLane.m_SubLane];
+                var laneConnection = NodeUtils.GetFullLaneConnection(subLane.m_SubLane, laneConnectionMap);
                 var sourceEdge = laneConnection.m_SourceEdge;
                 var sourceSubLane = laneConnection.m_SourceSubLane;
                 if (isPedestrianLane && (pedestrianLane.m_Flags & (PedestrianLaneFlags.Crosswalk | PedestrianLaneFlags.Unsafe)) != PedestrianLaneFlags.Crosswalk)
@@ -53,7 +53,7 @@ namespace TrafficManager.Utils
                     sourceSubLane = subLane.m_SubLane;
                 }
 
-                laneSignal.m_GroupMask = 0;
+                laneSignal.m_GroupMask = 0xff;
                 foreach (var nodeEdgeGroupMasks in nodeEdgeGroupMasksBuffer)
                 {
                     if (nodeEdgeGroupMasks.m_Edge != sourceEdge)
@@ -72,43 +72,43 @@ namespace TrafficManager.Utils
                             {
                                 if ((carLane.m_Flags & CarLaneFlags.TurnLeft) != 0)
                                 {
-                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_Left;
+                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_Left.m_GroupMask;
                                 }
                                 else if ((carLane.m_Flags & CarLaneFlags.TurnRight) != 0)
                                 {
-                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_Right;
+                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_Right.m_GroupMask;
                                 }
                                 else if ((carLane.m_Flags & CarLaneFlags.UTurnLeft) != 0)
                                 {
-                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_UTurnLeft;
+                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_UTurnLeft.m_GroupMask;
                                 }
                                 else if ((carLane.m_Flags & CarLaneFlags.UTurnRight) != 0)
                                 {
-                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_UTurnRight;
+                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_UTurnRight.m_GroupMask;
                                 }
                                 else
                                 {
-                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_Straight;
+                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Car.m_Straight.m_GroupMask;
                                 }
                             }
                             if (trackLaneLookup.TryGetComponent(subLane.m_SubLane, out var trackLane))
                             {
-                                if ((trackLane.m_Flags & (TrackLaneFlags.TurnLeft)) != 0)
+                                if ((trackLane.m_Flags & TrackLaneFlags.TurnLeft) != 0)
                                 {
-                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Track.m_Left;
+                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Track.m_Left.m_GroupMask;
                                 }
-                                else if ((trackLane.m_Flags & (TrackLaneFlags.TurnRight)) != 0)
+                                else if ((trackLane.m_Flags & TrackLaneFlags.TurnRight) != 0)
                                 {
-                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Track.m_Right;
+                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Track.m_Right.m_GroupMask;
                                 }
                                 else
                                 {
-                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Track.m_Straight;
+                                    laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Track.m_Straight.m_GroupMask;
                                 }
                             }
                             if (isPedestrianLane)
                             {
-                                laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Pedestrian;
+                                laneSignal.m_GroupMask = nodeSubLaneGroupMasks.m_GroupMasks.m_Pedestrian.m_GroupMask;
                             }
                             break;
                         }
@@ -119,43 +119,43 @@ namespace TrafficManager.Utils
                         {
                             if ((carLane.m_Flags & CarLaneFlags.TurnLeft) != 0)
                             {
-                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_Left;
+                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_Left.m_GroupMask;
                             }
                             else if ((carLane.m_Flags & CarLaneFlags.TurnRight) != 0)
                             {
-                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_Right;
+                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_Right.m_GroupMask;
                             }
                             else if ((carLane.m_Flags & CarLaneFlags.UTurnLeft) != 0)
                             {
-                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_UTurnLeft;
+                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_UTurnLeft.m_GroupMask;
                             }
                             else if ((carLane.m_Flags & CarLaneFlags.UTurnRight) != 0)
                             {
-                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_UTurnRight;
+                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_UTurnRight.m_GroupMask;
                             }
                             else
                             {
-                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_Straight;
+                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Car.m_Straight.m_GroupMask;
                             }
                         }
                         if (trackLaneLookup.TryGetComponent(subLane.m_SubLane, out var trackLane))
                         {
                             if ((trackLane.m_Flags & TrackLaneFlags.TurnLeft) != 0)
                             {
-                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Track.m_Left;
+                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Track.m_Left.m_GroupMask;
                             }
                             else if ((trackLane.m_Flags & TrackLaneFlags.TurnRight) != 0)
                             {
-                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Track.m_Right;
+                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Track.m_Right.m_GroupMask;
                             }
                             else
                             {
-                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Track.m_Straight;
+                                laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Track.m_Straight.m_GroupMask;
                             }
                         }
                         if (isPedestrianLane)
                         {
-                            laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Pedestrian;
+                            laneSignal.m_GroupMask = nodeEdgeGroupMasks.m_GroupMasks.m_Pedestrian.m_GroupMask;
                         }
                     }
                     break;

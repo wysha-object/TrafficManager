@@ -14,7 +14,7 @@ namespace TrafficManager.Components
 
         public Options m_Options;
         public Entity m_Edge;
-        public SignValues<ushort> m_GroupMasks;
+        public SignValues<GroupMask> m_GroupMasks;
 
         public void Deserialize<TReader>(TReader reader)
             where TReader : IReader

@@ -29,6 +29,12 @@ namespace TrafficManager.Systems.Validation
             public ComponentLookup<Lane> m_LaneLookup;
 
             [ReadOnly]
+            public ComponentLookup<CarLane> m_CarLaneLookup;
+
+            [ReadOnly]
+            public ComponentLookup<TrackLane> m_TrackLaneLookup;
+
+            [ReadOnly]
             public ComponentLookup<PedestrianLane> m_PedestrianLaneLookup;
 
             [ReadOnly]
@@ -186,8 +192,27 @@ namespace TrafficManager.Systems.Validation
                     nodeSubLaneGroupMasksBuffer = m_CommandBuffer.AddBuffer<NodeSubLaneGroupMasks>(unfilteredChunkIndex, entity);
                 }
 
+                var edgeGroupMasksMap = new NativeHashMap<Entity, NodeEdgeGroupMasks>(0, Allocator.Temp);
+                var subLaneGroupMasksMap = new NativeHashMap<Entity, NodeSubLaneGroupMasks>(0, Allocator.Temp);
+                var addedEdgeSet = new NativeHashSet<Entity>(0, Allocator.Temp);
+                var addedSubLaneSet = new NativeHashSet<Entity>(0, Allocator.Temp);
                 var edgeSet = new NativeHashSet<Entity>(0, Allocator.Temp);
-                var subLaneMap = new NativeHashMap<Entity, Entity>(0, Allocator.Temp);
+                var subLaneSet = new NativeHashSet<Entity>(0, Allocator.Temp);
+                for (int i = 0; i < nodeEdgeGroupMasksBuffer.Length; i++)
+                {
+                    var tmp = nodeEdgeGroupMasksBuffer[i];
+                    ClearGroupMasksCount(ref tmp.m_GroupMasks);
+                    addedEdgeSet.Add(nodeEdgeGroupMasksBuffer[i].m_Edge);
+                    edgeGroupMasksMap[nodeEdgeGroupMasksBuffer[i].m_Edge] = tmp;
+                }
+                for (int i = 0; i < nodeSubLaneGroupMasksBuffer.Length; i++)
+                {
+                    var tmp = nodeSubLaneGroupMasksBuffer[i];
+                    ClearGroupMasksCount(ref tmp.m_GroupMasks);
+                    addedSubLaneSet.Add(nodeSubLaneGroupMasksBuffer[i].m_SubLane);
+                    subLaneGroupMasksMap[nodeSubLaneGroupMasksBuffer[i].m_SubLane] = tmp;
+                }
+
                 if (m_SubLaneLookup.TryGetBuffer(entity, out var subLaneBuffer) && m_ConnectedEdgeLookup.TryGetBuffer(entity, out var connectedEdgeBuffer))
                 {
                     var laneConnectionMap = NodeUtils.GetLaneConnectionMap(Allocator.Temp, subLaneBuffer, connectedEdgeBuffer, m_LaneLookup, m_SubLaneLookup);
@@ -202,11 +227,7 @@ namespace TrafficManager.Systems.Validation
                         {
                             continue;
                         }
-                        if (!m_LaneSignalLookup.HasComponent(kvp.Key) && !isPedestrianLane)
-                        {
-                            continue;
-                        }
-                        var laneConnection = laneConnectionMap[kvp.Key];
+                        var laneConnection = NodeUtils.GetFullLaneConnection(kvp.Key, laneConnectionMap);
                         var sourceEdge = laneConnection.m_SourceEdge;
                         var sourceSubLane = laneConnection.m_SourceSubLane;
                         if (isPedestrianLane)
@@ -219,8 +240,20 @@ namespace TrafficManager.Systems.Validation
                         }
                         if (sourceEdge != Entity.Null && sourceSubLane != Entity.Null)
                         {
+                            if (!edgeGroupMasksMap.TryGetValue(sourceEdge, out var edgeGroupMasks))
+                            {
+                                edgeGroupMasks = new NodeEdgeGroupMasks { m_Edge = sourceEdge };
+                            }
+                            if (!subLaneGroupMasksMap.TryGetValue(sourceSubLane, out var subLaneGroupMasks))
+                            {
+                                subLaneGroupMasks = new NodeSubLaneGroupMasks { m_Edge = sourceEdge, m_SubLane = sourceSubLane };
+                            }
+                            UpdateGroupMasksCount(kvp.Key, ref edgeGroupMasks.m_GroupMasks);
+                            UpdateGroupMasksCount(kvp.Key, ref subLaneGroupMasks.m_GroupMasks);
+                            edgeGroupMasksMap[sourceEdge] = edgeGroupMasks;
+                            subLaneGroupMasksMap[sourceSubLane] = subLaneGroupMasks;
                             edgeSet.Add(sourceEdge);
-                            subLaneMap.Add(sourceSubLane, sourceEdge);
+                            subLaneSet.Add(sourceSubLane);
                             m_CommandBuffer.AddComponent<LaneSignal>(unfilteredChunkIndex, kvp.Key);
                         }
                     }
@@ -228,45 +261,107 @@ namespace TrafficManager.Systems.Validation
 
                 for (int i = nodeEdgeGroupMasksBuffer.Length - 1; i >= 0; i--)
                 {
-                    if (!edgeSet.Contains(nodeEdgeGroupMasksBuffer[i].m_Edge))
+                    if (edgeSet.Contains(nodeEdgeGroupMasksBuffer[i].m_Edge))
+                    {
+                        nodeEdgeGroupMasksBuffer[i] = edgeGroupMasksMap[nodeEdgeGroupMasksBuffer[i].m_Edge];
+                    }
+                    else
                     {
                         nodeEdgeGroupMasksBuffer.RemoveAtSwapBack(i);
                     }
                 }
                 for (int i = nodeSubLaneGroupMasksBuffer.Length - 1; i >= 0; i--)
                 {
-                    if (!subLaneMap.ContainsKey(nodeSubLaneGroupMasksBuffer[i].m_SubLane))
+                    if (subLaneSet.Contains(nodeSubLaneGroupMasksBuffer[i].m_SubLane))
+                    {
+                        nodeSubLaneGroupMasksBuffer[i] = subLaneGroupMasksMap[nodeSubLaneGroupMasksBuffer[i].m_SubLane];
+                    }
+                    else
                     {
                         nodeSubLaneGroupMasksBuffer.RemoveAtSwapBack(i);
                     }
                 }
 
-                var addedEdgeSet = new NativeHashSet<Entity>(0, Allocator.Temp);
-                var addedSubLaneSet = new NativeHashSet<Entity>(0, Allocator.Temp);
-                foreach (var edgeGroupMask in nodeEdgeGroupMasksBuffer)
-                {
-                    addedEdgeSet.Add(edgeGroupMask.m_Edge);
-                }
-                foreach (var subLaneGroupMask in nodeSubLaneGroupMasksBuffer)
-                {
-                    addedSubLaneSet.Add(subLaneGroupMask.m_SubLane);
-                }
                 foreach (var edge in edgeSet)
                 {
                     if (!addedEdgeSet.Contains(edge))
                     {
-                        nodeEdgeGroupMasksBuffer.Add(new NodeEdgeGroupMasks { m_Edge = edge });
+                        nodeEdgeGroupMasksBuffer.Add(edgeGroupMasksMap[edge]);
                     }
                 }
-                foreach (var kvp in subLaneMap)
+                foreach (var subLane in subLaneSet)
                 {
-                    if (!addedSubLaneSet.Contains(kvp.Key))
+                    if (!addedSubLaneSet.Contains(subLane))
                     {
-                        nodeSubLaneGroupMasksBuffer.Add(new NodeSubLaneGroupMasks { m_SubLane = kvp.Key, m_Edge = kvp.Value });
+                        nodeSubLaneGroupMasksBuffer.Add(subLaneGroupMasksMap[subLane]);
                     }
                 }
 
                 return true;
+            }
+
+            private void ClearGroupMasksCount(ref SignValues<GroupMask> count)
+            {
+                count.m_Car.m_Left.m_Count = 0;
+                count.m_Car.m_Right.m_Count = 0;
+                count.m_Car.m_UTurnLeft.m_Count = 0;
+                count.m_Car.m_UTurnRight.m_Count = 0;
+                count.m_Car.m_Straight.m_Count = 0;
+                count.m_Track.m_Left.m_Count = 0;
+                count.m_Track.m_Right.m_Count = 0;
+                count.m_Track.m_Straight.m_Count = 0;
+                count.m_Track.m_UTurnLeft.m_Count = 0;
+                count.m_Track.m_UTurnRight.m_Count = 0;
+                count.m_Pedestrian.m_Count = 0;
+            }
+
+            private void UpdateGroupMasksCount(Entity lane, ref SignValues<GroupMask> count)
+            {
+                if (m_CarLaneLookup.TryGetComponent(lane, out var carLane))
+                {
+                    if ((carLane.m_Flags & CarLaneFlags.TurnLeft) != 0)
+                    {
+                        count.m_Car.m_Left.m_Count++;
+                    }
+                    else if ((carLane.m_Flags & CarLaneFlags.TurnRight) != 0)
+                    {
+                        count.m_Car.m_Right.m_Count++;
+                    }
+                    else if ((carLane.m_Flags & CarLaneFlags.UTurnLeft) != 0)
+                    {
+                        count.m_Car.m_UTurnLeft.m_Count++;
+                    }
+                    else if ((carLane.m_Flags & CarLaneFlags.UTurnRight) != 0)
+                    {
+                        count.m_Car.m_UTurnRight.m_Count++;
+                    }
+                    else
+                    {
+                        count.m_Car.m_Straight.m_Count++;
+                    }
+                }
+                if (m_TrackLaneLookup.TryGetComponent(lane, out var trackLane))
+                {
+                    if ((trackLane.m_Flags & TrackLaneFlags.TurnLeft) != 0)
+                    {
+                        count.m_Track.m_Left.m_Count++;
+                    }
+                    else if ((trackLane.m_Flags & TrackLaneFlags.TurnRight) != 0)
+                    {
+                        count.m_Track.m_Right.m_Count++;
+                    }
+                    else
+                    {
+                        count.m_Track.m_Straight.m_Count++;
+                    }
+                }
+                if (
+                    m_PedestrianLaneLookup.TryGetComponent(lane, out var pedestrianLane)
+                    && ((pedestrianLane.m_Flags & (PedestrianLaneFlags.Crosswalk | PedestrianLaneFlags.Unsafe)) == PedestrianLaneFlags.Crosswalk)
+                )
+                {
+                    count.m_Pedestrian.m_Count++;
+                }
             }
 
             void IJobChunk.Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
@@ -304,6 +399,8 @@ namespace TrafficManager.Systems.Validation
                 m_TrafficLightGroupType = SystemAPI.GetComponentTypeHandle<TrafficLightGroup>(isReadOnly: false),
                 m_TrafficLightMemberRefType = SystemAPI.GetBufferTypeHandle<TrafficLightMemberRef>(isReadOnly: false),
                 m_LaneLookup = SystemAPI.GetComponentLookup<Lane>(isReadOnly: true),
+                m_CarLaneLookup = SystemAPI.GetComponentLookup<CarLane>(isReadOnly: true),
+                m_TrackLaneLookup = SystemAPI.GetComponentLookup<TrackLane>(isReadOnly: true),
                 m_PedestrianLaneLookup = SystemAPI.GetComponentLookup<PedestrianLane>(isReadOnly: true),
                 m_LaneSignalLookup = SystemAPI.GetComponentLookup<LaneSignal>(isReadOnly: true),
                 m_MasterLaneLookup = SystemAPI.GetComponentLookup<MasterLane>(isReadOnly: true),

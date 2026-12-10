@@ -139,7 +139,13 @@ namespace TrafficManager.Systems.Tool
                     var trafficLightMember = trafficLightMemberArray[i];
                     var trafficLights = trafficLightsArray[i];
                     int displayIndex = trafficLights.m_CurrentSignalGroup - 1;
-                    if (trafficLightMember.m_TrafficLightGroup == SelectedGroupEntity && (SelectedPhaseIndex < 0 || SelectedPhaseIndex == displayIndex))
+                    if (
+                        (trafficLightMember.m_TrafficLightGroup == SelectedGroupEntity && (SelectedPhaseIndex < 0 || SelectedPhaseIndex == displayIndex))
+                        || (
+                            EntityManager.TryGetComponent<TrafficLightGroup>(trafficLightMember.m_TrafficLightGroup, out var trafficLightGroup)
+                            && trafficLightGroup.m_ManualSignalGroup > 0
+                        )
+                    )
                     {
                         continue;
                     }
@@ -183,6 +189,10 @@ namespace TrafficManager.Systems.Tool
                         if (SelectedPhaseIndex >= 0)
                         {
                             displayIndex = SelectedPhaseIndex;
+                        }
+                        else if (EntityManager.TryGetComponent<TrafficLightGroup>(SelectedGroupEntity, out var trafficLightGroup) && trafficLightGroup.m_ManualSignalGroup > 0)
+                        {
+                            displayIndex = trafficLightGroup.m_ManualSignalGroup - 1;
                         }
                         else if (EntityManager.TryGetComponent<TrafficLights>(trafficLightMemberRef.m_TrafficLightMember, out var trafficLights))
                         {

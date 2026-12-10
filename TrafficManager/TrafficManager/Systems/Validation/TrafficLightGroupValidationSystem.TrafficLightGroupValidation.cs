@@ -227,6 +227,10 @@ namespace TrafficManager.Systems.Validation
                         {
                             continue;
                         }
+                        if (!isPedestrianLane && !m_CarLaneLookup.HasComponent(kvp.Key) && !m_TrackLaneLookup.HasComponent(kvp.Key))
+                        {
+                            continue;
+                        }
                         var laneConnection = NodeUtils.GetFullLaneConnection(kvp.Key, laneConnectionMap);
                         var sourceEdge = laneConnection.m_SourceEdge;
                         var sourceSubLane = laneConnection.m_SourceSubLane;

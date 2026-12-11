@@ -9,7 +9,7 @@
 
   <!--Short
     description of the mod-->
-  <ShortDescription Value="" />
+  <ShortDescription Value="Customize traffic lights, road rules, and vehicle boarding." />
 
   <!--Long
     description of the mod. Single line or multi line. Supports minimal markdown subset-->
@@ -102,6 +102,9 @@ anything else that can help clarify your request.
   - **Other contributors to slyh/Cities2-TrafficLightsEnhancement**: See
   [slyh/Cities2-TrafficLightsEnhancement](https://github.com/slyh/Cities2-TrafficLightsEnhancement)
   for the full list of contributors.
+
+- **Contributors to CitiesSkylinesMods/TMPE**: The logo and some in-game icons were inspired by
+  [CitiesSkylinesMods/TMPE](https://github.com/CitiesSkylinesMods/TMPE).
 
 - **translators**:
   - **lion mitchell** (acelion19): Korean

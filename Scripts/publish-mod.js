@@ -8,6 +8,7 @@ const MOD_PublishConfiguration_PATH =
   './TrafficManager/Properties/PublishConfiguration.xml'
 const STABLE_PUBLISH_CONFIGURATION_PATH = './PublishConfigurations/Stable.xml'
 const BETA_PUBLISH_CONFIGURATION_PATH = './PublishConfigurations/Beta.xml'
+const CS_PROJECT_PATH = './TrafficManager/TrafficManager.csproj'
 const CHANGELOG_PATH = './changelog.md'
 
 console.log('Starting publish-mod script')
@@ -87,7 +88,7 @@ if (args.length >= 2) {
 console.log('Finished preparing publish configuration')
 
 execSync(
-  `dotnet publish Code/Code.csproj -p:PublishProfile=PublishNewVersion -p:RELEASE_CHANNEL=${args[0]} -p:RELEASE_VERSION=${releaseVersion}`,
+  `dotnet publish ${CS_PROJECT_PATH} -p:PublishProfile=PublishNewVersion -p:RELEASE_CHANNEL=${args[0]} -p:RELEASE_VERSION=${releaseVersion}`,
   {
     shell: true,
     stdio: 'inherit',

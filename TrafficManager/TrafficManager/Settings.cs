@@ -46,7 +46,7 @@ namespace TrafficManager
 
         public override void SetDefaults()
         {
-            m_Storage = new Dictionary<string, string>();
+            Storage = new Dictionary<string, string>();
 
             ProtectedCentreTurn = false;
             SplitPhasing = false;

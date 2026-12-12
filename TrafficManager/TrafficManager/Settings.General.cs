@@ -15,11 +15,11 @@ namespace TrafficManager
         public string Version => Mod.s_InformationalVersion;
 
         [SettingsUIHidden]
-        public Dictionary<string, string> m_Storage;
+        public Dictionary<string, string> Storage { get; set; }
 
         public string GetStorage(string key)
         {
-            if (m_Storage.TryGetValue(key, out string value))
+            if (Storage.TryGetValue(key, out string value))
             {
                 return value;
             }
@@ -28,7 +28,7 @@ namespace TrafficManager
 
         public void SetStorage(string key, string value)
         {
-            m_Storage[key] = value;
+            Storage[key] = value;
         }
     }
 }

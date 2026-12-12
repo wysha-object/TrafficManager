@@ -39,7 +39,7 @@ function ModButton() {
           }
           variant='floating'
         >
-          <LogoSvg style={{ height: '3em', width: '3em', padding: '-1em' }} />
+          <LogoSvg style={{ height: '100%', width: '100%' }} />
         </Button>
       </BaseTipArea>
     </div>

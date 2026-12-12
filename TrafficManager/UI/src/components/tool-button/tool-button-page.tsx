@@ -74,8 +74,8 @@ export default function ToolButtonPage() {
             >
               <TrafficLightToolSvg
                 style={{
-                  height: '2.5em',
-                  width: '2.5em',
+                  height: '30rem',
+                  width: '30rem',
                 }}
               />
             </Button>
@@ -100,8 +100,8 @@ export default function ToolButtonPage() {
             >
               <RoadRuleToolSvg
                 style={{
-                  height: '2.5em',
-                  width: '2.5em',
+                  height: '30rem',
+                  width: '30rem',
                 }}
               />
             </Button>
@@ -129,8 +129,8 @@ export default function ToolButtonPage() {
             >
               <ForceUpdateTrafficLightsSvg
                 style={{
-                  height: '2em',
-                  width: '2em',
+                  height: '25rem',
+                  width: '25rem',
                 }}
               />
             </Button>
@@ -149,8 +149,8 @@ export default function ToolButtonPage() {
             >
               <RerunPathfindingSvg
                 style={{
-                  height: '2em',
-                  width: '2em',
+                  height: '25rem',
+                  width: '25rem',
                 }}
               />
             </Button>
@@ -169,8 +169,8 @@ export default function ToolButtonPage() {
             >
               <RemoveResidentsAndVehiclesSvg
                 style={{
-                  height: '2em',
-                  width: '2em',
+                  height: '25rem',
+                  width: '25rem',
                 }}
               />
             </Button>

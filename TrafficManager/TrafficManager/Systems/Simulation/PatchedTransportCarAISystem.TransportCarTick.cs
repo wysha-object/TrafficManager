@@ -130,6 +130,9 @@ namespace TrafficManager.Systems.Simulation
             public ComponentLookup<Waypoint> m_WaypointData;
 
             [ReadOnly]
+            public ComponentLookup<Connected> m_ConnectedData;
+
+            [ReadOnly]
             public ComponentLookup<BoardingVehicle> m_BoardingVehicleData;
 
             [ReadOnly]
@@ -233,8 +236,6 @@ namespace TrafficManager.Systems.Simulation
             public BufferTypeHandle<PathElement> m_PathElementType;
 
             [ReadOnly]
-            public ComponentLookup<Connected> m_ConnectedLookup;
-
             public ComponentLookup<CustomWaypoint> m_CustomWaypointLookup;
 
             [ReadOnly]
@@ -366,7 +367,7 @@ namespace TrafficManager.Systems.Simulation
                 DynamicBuffer<PathElement> pathElementBuffer
             )
             {
-                bool isPublicTransport = m_PublicTransportVehicleData.TryGetComponent(prefabRef.m_Prefab, out var componentData);
+                bool flag = m_PublicTransportVehicleData.TryGetComponent(prefabRef.m_Prefab, out var componentData);
                 bool flag2 = m_CargoTransportVehicleData.TryGetComponent(prefabRef.m_Prefab, out var componentData2);
                 if (VehicleUtils.ResetUpdatedPath(ref pathOwner))
                 {
@@ -381,7 +382,7 @@ namespace TrafficManager.Systems.Simulation
                         ref car,
                         ref currentLane,
                         ref pathOwner,
-                        isPublicTransport
+                        flag
                     );
                     if (
                         ((publicTransport.m_State & PublicTransportFlags.DummyTraffic) != 0 || (cargoTransport.m_State & CargoTransportFlags.DummyTraffic) != 0)
@@ -393,7 +394,7 @@ namespace TrafficManager.Systems.Simulation
                 }
                 bool flag3 = (cargoTransport.m_State & CargoTransportFlags.EnRoute) == 0 && (publicTransport.m_State & PublicTransportFlags.EnRoute) == 0;
                 bool flag4 = false;
-                if (isPublicTransport)
+                if (flag)
                 {
                     if ((publicTransport.m_State & (PublicTransportFlags.Evacuating | PublicTransportFlags.PrisonerTransport)) != 0)
                     {
@@ -501,7 +502,7 @@ namespace TrafficManager.Systems.Simulation
                                         ref currentLane,
                                         ref pathOwner,
                                         ref target,
-                                        isPublicTransport
+                                        flag
                                     )
                                 )
                                 {
@@ -535,7 +536,7 @@ namespace TrafficManager.Systems.Simulation
                                 ref currentLane,
                                 ref pathOwner,
                                 ref target,
-                                isPublicTransport
+                                flag
                             )
                         )
                         {
@@ -570,7 +571,7 @@ namespace TrafficManager.Systems.Simulation
                                         ref currentLane,
                                         ref pathOwner,
                                         ref target,
-                                        isPublicTransport
+                                        flag
                                     )
                                 )
                                 {
@@ -633,7 +634,7 @@ namespace TrafficManager.Systems.Simulation
                                     ref currentLane,
                                     ref pathOwner,
                                     ref target,
-                                    isPublicTransport
+                                    flag
                                 )
                             )
                             {
@@ -674,7 +675,7 @@ namespace TrafficManager.Systems.Simulation
                 }
                 else if (
                     m_Settings.m_EnableConcurrentBusBoarding
-                    && isPublicTransport
+                    && flag
                     && (
                         publicTransport.m_State
                         & (PublicTransportFlags.Returning | PublicTransportFlags.DummyTraffic | PublicTransportFlags.Evacuating | PublicTransportFlags.PrisonerTransport)
@@ -773,7 +774,7 @@ namespace TrafficManager.Systems.Simulation
                             ref currentLane,
                             ref pathOwner,
                             ref target,
-                            isPublicTransport
+                            flag
                         );
                     }
                 }
@@ -818,10 +819,7 @@ namespace TrafficManager.Systems.Simulation
                 ref Target target
             )
             {
-                if (
-                    !m_ConnectedLookup.TryGetComponent(target.m_Target, out var componentData)
-                    || !m_TransformData.TryGetComponent(componentData.m_Connected, out var componentData2)
-                )
+                if (!m_ConnectedData.TryGetComponent(target.m_Target, out var componentData) || !m_TransformData.TryGetComponent(componentData.m_Connected, out var componentData2))
                 {
                     return;
                 }
@@ -1087,7 +1085,7 @@ namespace TrafficManager.Systems.Simulation
                 if (
                     m_WaypointData.HasComponent(target.m_Target)
                     && m_RouteWaypoints.HasBuffer(currentRoute.m_Route)
-                    && (!m_ConnectedLookup.HasComponent(target.m_Target) || !m_BoardingVehicleData.HasComponent(m_ConnectedLookup[target.m_Target].m_Connected))
+                    && (!m_ConnectedData.HasComponent(target.m_Target) || !m_BoardingVehicleData.HasComponent(m_ConnectedData[target.m_Target].m_Connected))
                 )
                 {
                     if ((pathOwner.m_State & (PathFlags.Pending | PathFlags.Failed | PathFlags.Obsolete)) != 0)
@@ -1118,7 +1116,7 @@ namespace TrafficManager.Systems.Simulation
                 }
                 if (m_WaypointData.HasComponent(target.m_Target) && m_RouteWaypoints.HasBuffer(currentRoute.m_Route))
                 {
-                    Connected connected = m_ConnectedLookup[target.m_Target];
+                    Connected connected = m_ConnectedData[target.m_Target];
                     if (
                         GetTransportStationFromStop(connected.m_Connected) == Entity.Null
                         && (cargoTransport.m_State & (CargoTransportFlags.RequiresMaintenance | CargoTransportFlags.AbandonRoute)) == 0
@@ -1562,7 +1560,7 @@ namespace TrafficManager.Systems.Simulation
                         {
                             entity2 = m_PathInformationData[request].m_Destination;
                         }
-                        carFlags = (CarFlags)((uint)carFlags & 0xFFFFFFFEu);
+                        carFlags &= ~CarFlags.Emergency;
                         carFlags |= CarFlags.StayOnRoad;
                     }
                     else if (m_EvacuationRequestData.HasComponent(request))
@@ -1573,7 +1571,7 @@ namespace TrafficManager.Systems.Simulation
                     else if (m_PrisonerTransportRequestData.HasComponent(request))
                     {
                         entity2 = m_PrisonerTransportRequestData[request].m_Target;
-                        carFlags = (CarFlags)((uint)carFlags & 0xFFFFFFFCu);
+                        carFlags &= ~(CarFlags.Emergency | CarFlags.StayOnRoad);
                     }
                     if (!m_PrefabRefData.HasComponent(entity2))
                     {
@@ -1707,9 +1705,9 @@ namespace TrafficManager.Systems.Simulation
                     publicTransport.m_MinWaitingDistance = float.MaxValue;
                     return true;
                 }
-                if (m_ConnectedLookup.HasComponent(target.m_Target))
+                if (m_ConnectedData.HasComponent(target.m_Target))
                 {
-                    Connected connected = m_ConnectedLookup[target.m_Target];
+                    Connected connected = m_ConnectedData[target.m_Target];
                     if (m_BoardingVehicleData.HasComponent(connected.m_Connected))
                     {
                         Entity transportStationFromStop = GetTransportStationFromStop(connected.m_Connected);
@@ -1792,7 +1790,7 @@ namespace TrafficManager.Systems.Simulation
                 Entity boardingVehicle = Entity.Null;
                 bool isExtraBoardingVehicle = false;
                 if (
-                    m_ConnectedLookup.TryGetComponent(target.m_Target, out var componentData)
+                    m_ConnectedData.TryGetComponent(target.m_Target, out var componentData)
                     && m_BoardingVehicleData.TryGetComponent(componentData.m_Connected, out var componentData2)
                 )
                 {
@@ -1923,9 +1921,9 @@ namespace TrafficManager.Systems.Simulation
                 {
                     num = math.select(num, 0, num >= dynamicBuffer.Length);
                     Entity waypoint = dynamicBuffer[num].m_Waypoint;
-                    if (m_ConnectedLookup.HasComponent(waypoint))
+                    if (m_ConnectedData.HasComponent(waypoint))
                     {
-                        Entity connected = m_ConnectedLookup[waypoint].m_Connected;
+                        Entity connected = m_ConnectedData[waypoint].m_Connected;
                         Entity storageCompanyFromStop = GetStorageCompanyFromStop(connected);
                         if (storageCompanyFromStop != Entity.Null)
                         {
@@ -1983,6 +1981,7 @@ namespace TrafficManager.Systems.Simulation
                 m_EvacuationRequestData = SystemAPI.GetComponentLookup<Game.Simulation.EvacuationRequest>(true),
                 m_PrisonerTransportRequestData = SystemAPI.GetComponentLookup<Game.Simulation.PrisonerTransportRequest>(true),
                 m_WaypointData = SystemAPI.GetComponentLookup<Game.Routes.Waypoint>(true),
+                m_ConnectedData = SystemAPI.GetComponentLookup<Game.Routes.Connected>(true),
                 m_BoardingVehicleData = SystemAPI.GetComponentLookup<Game.Routes.BoardingVehicle>(true),
                 m_RouteLaneData = SystemAPI.GetComponentLookup<Game.Routes.RouteLane>(true),
                 m_RouteColorData = SystemAPI.GetComponentLookup<Game.Routes.Color>(true),
@@ -2019,8 +2018,7 @@ namespace TrafficManager.Systems.Simulation
                 m_MovingType = SystemAPI.GetComponentTypeHandle<Moving>(true),
                 m_CustomVehicleType = SystemAPI.GetComponentTypeHandle<CustomVehicle>(false),
                 m_PathElementType = SystemAPI.GetBufferTypeHandle<Game.Pathfind.PathElement>(false),
-                m_ConnectedLookup = SystemAPI.GetComponentLookup<Game.Routes.Connected>(true),
-                m_CustomWaypointLookup = SystemAPI.GetComponentLookup<CustomWaypoint>(false),
+                m_CustomWaypointLookup = SystemAPI.GetComponentLookup<CustomWaypoint>(true),
                 m_PedestrianLaneLookup = SystemAPI.GetComponentLookup<Game.Net.PedestrianLane>(true),
                 m_ExtraBoardingVehicleLookup = SystemAPI.GetBufferLookup<ExtraBoardingVehicle>(true),
                 m_Settings = new TrafficManager.Settings.Values(Mod.s_Settings),

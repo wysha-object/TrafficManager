@@ -118,8 +118,6 @@ namespace TrafficManager.Systems.Simulation
             [ReadOnly]
             public ComponentLookup<Connected> m_ConnectedData;
 
-            public ComponentLookup<CustomWaypoint> m_CustomWaypointLookup;
-
             [ReadOnly]
             public ComponentLookup<BoardingVehicle> m_BoardingVehicleData;
 
@@ -201,6 +199,9 @@ namespace TrafficManager.Systems.Simulation
             public NativeQueue<SetupQueueItem>.ParallelWriter m_PathfindQueue;
 
             public TransportBoardingHelpers.BoardingData.Concurrent m_BoardingData;
+
+            [ReadOnly]
+            public ComponentLookup<CustomWaypoint> m_CustomWaypointLookup;
 
             public void Execute(in ArchetypeChunk chunk, int unfilteredChunkIndex, bool useEnabledMask, in v128 chunkEnabledMask)
             {
@@ -1674,7 +1675,6 @@ namespace TrafficManager.Systems.Simulation
                 m_CargoTransportVehicleData = SystemAPI.GetComponentLookup<CargoTransportVehicleData>(true),
                 m_WaypointData = SystemAPI.GetComponentLookup<Waypoint>(true),
                 m_ConnectedData = SystemAPI.GetComponentLookup<Connected>(true),
-                m_CustomWaypointLookup = SystemAPI.GetComponentLookup<CustomWaypoint>(false),
                 m_BoardingVehicleData = SystemAPI.GetComponentLookup<BoardingVehicle>(true),
                 m_RouteColorData = SystemAPI.GetComponentLookup<Game.Routes.Color>(true),
                 m_StorageCompanyData = SystemAPI.GetComponentLookup<Game.Companies.StorageCompany>(true),
@@ -1703,6 +1703,7 @@ namespace TrafficManager.Systems.Simulation
                 m_CommandBuffer = m_EndFrameBarrier.CreateCommandBuffer().AsParallelWriter(),
                 m_PathfindQueue = m_PathfindSetupSystem.GetQueue(this, 64).AsParallelWriter(),
                 m_BoardingData = boardingData.ToConcurrent(),
+                m_CustomWaypointLookup = SystemAPI.GetComponentLookup<CustomWaypoint>(true),
             }.ScheduleParallel(m_VehicleQuery, JobHandle.CombineDependencies(deps, Dependency));
             return deps;
         }

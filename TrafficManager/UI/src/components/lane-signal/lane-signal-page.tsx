@@ -99,7 +99,7 @@ export default function LaneSignalPage<
               }}
             >
               <CarSvg
-                style={{ height: '2em', width: '2em', margin: '0.5em' }}
+                style={{ height: '25rem', width: '25rem', margin: '0.5em' }}
               />
             </div>
           )}
@@ -113,7 +113,7 @@ export default function LaneSignalPage<
               }}
             >
               <TrackSvg
-                style={{ height: '2em', width: '2em', margin: '0.5em' }}
+                style={{ height: '25rem', width: '25rem', margin: '0.5em' }}
               />
             </div>
           )}
@@ -127,7 +127,7 @@ export default function LaneSignalPage<
               }}
             >
               <PedestrianSvg
-                style={{ height: '2em', width: '2em', margin: '0.5em' }}
+                style={{ height: '25rem', width: '25rem', margin: '0.5em' }}
               />
             </div>
           )}

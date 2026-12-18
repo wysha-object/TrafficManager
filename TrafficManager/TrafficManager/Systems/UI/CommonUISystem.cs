@@ -1,33 +1,19 @@
 using Colossal.UI.Binding;
 using Game.Common;
 using Game.Rendering;
+using Game.UI;
 using Game.Vehicles;
 using TrafficManager.Models.UI;
+using TrafficManager.Systems.Pathfind;
 using Unity.Entities;
 using Unity.Mathematics;
 
 namespace TrafficManager.Systems.UI
 {
-    public partial class UISystem
+    public partial class CommonUISystem : BaseModUISystem
     {
         private CameraUpdateSystem m_CameraUpdateSystem;
-
-        private void AddCommonBindings()
-        {
-            m_CameraUpdateSystem = World.GetOrCreateSystemManaged<CameraUpdateSystem>();
-
-            AddUpdateBinding(
-                new GetterValueBinding<UITypes.Camera?>(nameof(TrafficManager), "GetCamera", GetCamera, new NullableStructWriter<UITypes.Camera>(new ValueWriter<UITypes.Camera>()))
-            );
-
-            AddBinding(new TriggerBinding<float3, float>(nameof(TrafficManager), "LookAt", LookAt));
-            AddBinding(new TriggerBinding(nameof(TrafficManager), "ForceUpdateTrafficLights", ForceUpdateTrafficLights));
-            AddBinding(new TriggerBinding(nameof(TrafficManager), "RerunPathfinding", RerunPathfinding));
-            AddBinding(new TriggerBinding(nameof(TrafficManager), "RemoveResidentsAndVehicles", RemoveResidentsAndVehicles));
-            AddBinding(new TriggerBinding<string, string>(nameof(TrafficManager), "SetStorage", SetStorage));
-
-            AddBinding(new CallBinding<string, string>(nameof(TrafficManager), "GetStorage", GetStorage));
-        }
+        private ReprocessMarkSystem m_ReprocessMarkSystem;
 
         private UITypes.Camera? GetCamera()
         {
@@ -73,6 +59,23 @@ namespace TrafficManager.Systems.UI
         private string GetStorage(string inputValue)
         {
             return Mod.s_Settings.GetStorage(inputValue);
+        }
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_CameraUpdateSystem = World.GetOrCreateSystemManaged<CameraUpdateSystem>();
+            m_ReprocessMarkSystem = World.GetOrCreateSystemManaged<ReprocessMarkSystem>();
+
+            AddConditionalUpdateGetterValueBinding("GetCamera", GetCamera, () => true, new NullableStructWriter<UITypes.Camera>(new ValueWriter<UITypes.Camera>()), interval: 1);
+
+            AddTriggerBinding<float3, float>("LookAt", LookAt);
+            AddTriggerBinding("ForceUpdateTrafficLights", ForceUpdateTrafficLights);
+            AddTriggerBinding("RerunPathfinding", RerunPathfinding);
+            AddTriggerBinding("RemoveResidentsAndVehicles", RemoveResidentsAndVehicles);
+            AddTriggerBinding<string, string>("SetStorage", SetStorage);
+
+            AddCallBinding<string, string>("GetStorage", GetStorage);
         }
     }
 }

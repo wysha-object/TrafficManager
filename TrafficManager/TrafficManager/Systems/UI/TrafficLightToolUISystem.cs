@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -17,111 +18,10 @@ using Unity.Mathematics;
 
 namespace TrafficManager.Systems.UI
 {
-    public partial class UISystem
+    public partial class TrafficLightToolUISystem : BaseModUISystem
     {
         private TrafficLightToolSystem m_TrafficLightToolSystem;
         private NameSystem m_NameSystem;
-
-        public GetterValueBinding<List<UITypes.TrafficLightEdge>> GetTrafficLightToolEdgesBinding { get; private set; }
-        public GetterValueBinding<List<UITypes.TrafficLightLane>> GetTrafficLightToolLanesBinding { get; private set; }
-        private GetterValueBinding<List<UITypes.TrafficLightMember>> GetTrafficLightMembersBinding { get; set; }
-        private GetterValueBinding<List<UITypes.CustomPhase>> GetCustomPhasesBinding { get; set; }
-        private GetterValueBinding<List<UITypes.CustomPhase>> GetCustomPhaseTemplatesBinding { get; set; }
-        private GetterValueBinding<string> GetDefaultCustomPhaseTemplateNameBinding { get; set; }
-
-        private void UpdateTrafficLightTool()
-        {
-            if (m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing)
-            {
-                GetTrafficLightMembersBinding.Update();
-                GetCustomPhasesBinding.Update();
-                GetCustomPhaseTemplatesBinding.Update();
-                GetDefaultCustomPhaseTemplateNameBinding.Update();
-            }
-        }
-
-        private void AddTrafficLightToolBindings()
-        {
-            m_TrafficLightToolSystem = World.GetOrCreateSystemManaged<TrafficLightToolSystem>();
-            m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
-
-            AddUpdateBinding(new GetterValueBinding<int>(nameof(TrafficManager), "GetTrafficLightToolState", GetTrafficLightToolState));
-            AddUpdateBinding(new GetterValueBinding<int>(nameof(TrafficManager), "GetTrafficLightToolSelectedPhaseIndex", GetTrafficLightToolSelectedPhaseIndex));
-            AddUpdateBinding(
-                new GetterValueBinding<UITypes.TrafficLightGroup?>(
-                    nameof(TrafficManager),
-                    "GetTrafficLightGroup",
-                    GetTrafficLightGroup,
-                    new NullableStructWriter<UITypes.TrafficLightGroup>(new ValueWriter<UITypes.TrafficLightGroup>())
-                )
-            );
-
-            AddBinding(
-                GetTrafficLightToolEdgesBinding = new GetterValueBinding<List<UITypes.TrafficLightEdge>>(
-                    nameof(TrafficManager),
-                    "GetTrafficLightToolEdges",
-                    GetTrafficLightToolEdges,
-                    new ListWriter<UITypes.TrafficLightEdge>(),
-                    EqualityComparerUtils.ListEqualityComparer<UITypes.TrafficLightEdge>.Instance
-                )
-            );
-            AddBinding(
-                GetTrafficLightToolLanesBinding = new GetterValueBinding<List<UITypes.TrafficLightLane>>(
-                    nameof(TrafficManager),
-                    "GetTrafficLightToolLanes",
-                    GetTrafficLightToolLanes,
-                    new ListWriter<UITypes.TrafficLightLane>(),
-                    EqualityComparerUtils.ListEqualityComparer<UITypes.TrafficLightLane>.Instance
-                )
-            );
-            AddBinding(
-                GetTrafficLightMembersBinding = new GetterValueBinding<List<UITypes.TrafficLightMember>>(
-                    nameof(TrafficManager),
-                    "GetTrafficLightMembers",
-                    GetTrafficLightMembers,
-                    new ListWriter<UITypes.TrafficLightMember>(),
-                    EqualityComparerUtils.ListEqualityComparer<UITypes.TrafficLightMember>.Instance
-                )
-            );
-            AddBinding(
-                GetCustomPhasesBinding = new GetterValueBinding<List<UITypes.CustomPhase>>(
-                    nameof(TrafficManager),
-                    "GetCustomPhases",
-                    GetCustomPhases,
-                    new ListWriter<UITypes.CustomPhase>(),
-                    EqualityComparerUtils.ListEqualityComparer<UITypes.CustomPhase>.Instance
-                )
-            );
-            AddBinding(
-                GetCustomPhaseTemplatesBinding = new GetterValueBinding<List<UITypes.CustomPhase>>(
-                    nameof(TrafficManager),
-                    "GetCustomPhaseTemplates",
-                    GetCustomPhaseTemplates,
-                    new ListWriter<UITypes.CustomPhase>(),
-                    EqualityComparerUtils.ListEqualityComparer<UITypes.CustomPhase>.Instance
-                )
-            );
-            AddBinding(
-                GetDefaultCustomPhaseTemplateNameBinding = new GetterValueBinding<string>(
-                    nameof(TrafficManager),
-                    "GetDefaultCustomPhaseTemplateName",
-                    GetDefaultCustomPhaseTemplateName
-                )
-            );
-
-            AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "SetTrafficLightToolState", SetTrafficLightToolState));
-            AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "SetTrafficLightToolSelectedPhaseIndex", SetTrafficLightToolSelectedPhaseIndex));
-            AddBinding(new TriggerBinding<UITypes.TrafficLightEdge>(nameof(TrafficManager), "UpdatetTrafficLightEdge", UpdatetTrafficLightEdge));
-            AddBinding(new TriggerBinding<UITypes.TrafficLightLane>(nameof(TrafficManager), "UpdatetTrafficLightLane", UpdatetTrafficLightLane));
-            AddBinding(new TriggerBinding(nameof(TrafficManager), "AddCustomPhase", AddCustomPhase));
-            AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "CopyCustomPhase", CopyCustomPhase));
-            AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "RemoveCustomPhase", RemoveCustomPhase));
-            AddBinding(new TriggerBinding<int, int>(nameof(TrafficManager), "SwapCustomPhases", SwapCustomPhases));
-            AddBinding(new TriggerBinding<int, UITypes.CustomPhase>(nameof(TrafficManager), "UpdateCustomPhase", UpdateCustomPhase));
-            AddBinding(new TriggerBinding<UITypes.TrafficLightGroup>(nameof(TrafficManager), "UpdateTrafficLightGroup", UpdateTrafficLightGroup));
-            AddBinding(new TriggerBinding<UITypes.CustomPhase>(nameof(TrafficManager), "SaveCustomPhaseTemplate", SaveCustomPhaseTemplate));
-            AddBinding(new TriggerBinding<string>(nameof(TrafficManager), "RemoveCustomPhaseTemplate", RemoveCustomPhaseTemplate));
-        }
 
         private int GetTrafficLightToolState()
         {
@@ -154,16 +54,16 @@ namespace TrafficManager.Systems.UI
                 {
                     if (
                         !EntityManager.TryGetBuffer<NodeEdgeGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, true, out var nodeEdgeGroupMasksBuffer)
-                        || !EntityManager.TryGetBuffer<Game.Net.SubLane>(trafficLightMemberRef.m_TrafficLightMember, true, out var subLaneBuffer)
+                        || !EntityManager.TryGetBuffer<SubLane>(trafficLightMemberRef.m_TrafficLightMember, true, out var subLaneBuffer)
                         || !EntityManager.TryGetBuffer<ConnectedEdge>(trafficLightMemberRef.m_TrafficLightMember, true, out var connectedEdgeBuffer)
                     )
                     {
                         continue;
                     }
                     var laneLookup = SystemAPI.GetComponentLookup<Lane>(true);
-                    var subLaneLookup = SystemAPI.GetBufferLookup<Game.Net.SubLane>(true);
+                    var subLaneLookup = SystemAPI.GetBufferLookup<SubLane>(true);
                     EntityManager.CompleteDependencyBeforeRO<Lane>();
-                    EntityManager.CompleteDependencyBeforeRO<Game.Net.SubLane>();
+                    EntityManager.CompleteDependencyBeforeRO<SubLane>();
                     var laneConnectionMap = NodeUtils.GetLaneConnectionMap(Allocator.Temp, subLaneBuffer, connectedEdgeBuffer, laneLookup, subLaneLookup);
 
                     foreach (var nodeEdgeGroupMasks in nodeEdgeGroupMasksBuffer)
@@ -205,16 +105,16 @@ namespace TrafficManager.Systems.UI
                 {
                     if (
                         !EntityManager.TryGetBuffer<NodeSubLaneGroupMasks>(trafficLightMemberRef.m_TrafficLightMember, true, out var nodeSubLaneGroupMasksBuffer)
-                        || !EntityManager.TryGetBuffer<Game.Net.SubLane>(trafficLightMemberRef.m_TrafficLightMember, true, out var subLaneBuffer)
+                        || !EntityManager.TryGetBuffer<SubLane>(trafficLightMemberRef.m_TrafficLightMember, true, out var subLaneBuffer)
                         || !EntityManager.TryGetBuffer<ConnectedEdge>(trafficLightMemberRef.m_TrafficLightMember, true, out var connectedEdgeBuffer)
                     )
                     {
                         continue;
                     }
                     var laneLookup = SystemAPI.GetComponentLookup<Lane>(true);
-                    var subLaneLookup = SystemAPI.GetBufferLookup<Game.Net.SubLane>(true);
+                    var subLaneLookup = SystemAPI.GetBufferLookup<SubLane>(true);
                     EntityManager.CompleteDependencyBeforeRO<Lane>();
-                    EntityManager.CompleteDependencyBeforeRO<Game.Net.SubLane>();
+                    EntityManager.CompleteDependencyBeforeRO<SubLane>();
                     var laneConnectionMap = NodeUtils.GetLaneConnectionMap(Allocator.Temp, subLaneBuffer, connectedEdgeBuffer, laneLookup, subLaneLookup);
 
                     foreach (var nodeSubLaneGroupMasks in nodeSubLaneGroupMasksBuffer)
@@ -222,7 +122,7 @@ namespace TrafficManager.Systems.UI
                         var position = float3.zero;
                         if (EntityManager.TryGetComponent<Curve>(nodeSubLaneGroupMasks.m_SubLane, out var curve))
                         {
-                            position = EntityManager.HasComponent<Game.Net.PedestrianLane>(nodeSubLaneGroupMasks.m_SubLane) ? curve.m_Bezier.a : curve.m_Bezier.d;
+                            position = EntityManager.HasComponent<PedestrianLane>(nodeSubLaneGroupMasks.m_SubLane) ? curve.m_Bezier.a : curve.m_Bezier.d;
                         }
 
                         var outputItem = new UITypes.TrafficLightLane();
@@ -286,8 +186,6 @@ namespace TrafficManager.Systems.UI
         {
             var state = (TrafficLightToolSystem.ToolState)input;
             m_TrafficLightToolSystem.State = state;
-            GetTrafficLightToolEdgesBinding.Update();
-            GetTrafficLightToolLanesBinding.Update();
         }
 
         private void SetTrafficLightToolSelectedPhaseIndex(int selectedPhaseIndex)
@@ -310,7 +208,6 @@ namespace TrafficManager.Systems.UI
                     }
                 }
                 EntityManager.AddComponentData(edge.Member, new Updated());
-                GetTrafficLightToolEdgesBinding.Update();
             }
         }
 
@@ -329,7 +226,6 @@ namespace TrafficManager.Systems.UI
                     }
                 }
                 EntityManager.AddComponentData(lane.Member, new Updated());
-                GetTrafficLightToolLanesBinding.Update();
             }
         }
 
@@ -383,8 +279,6 @@ namespace TrafficManager.Systems.UI
                     EntityManager.AddComponent<Updated>(trafficLightMemberRef.m_TrafficLightMember);
                 }
             }
-            GetTrafficLightToolEdgesBinding.Update();
-            GetTrafficLightToolLanesBinding.Update();
         }
 
         private void CopyCustomPhase(int index)
@@ -434,8 +328,6 @@ namespace TrafficManager.Systems.UI
                 group.m_NextSignalGroup = 0;
                 EntityManager.SetComponentData(m_TrafficLightToolSystem.SelectedGroupEntity, group);
             }
-            GetTrafficLightToolEdgesBinding.Update();
-            GetTrafficLightToolLanesBinding.Update();
         }
 
         private void RemoveCustomPhase(int index)
@@ -479,8 +371,6 @@ namespace TrafficManager.Systems.UI
                 group.m_NextSignalGroup = 0;
                 EntityManager.SetComponentData(m_TrafficLightToolSystem.SelectedGroupEntity, group);
             }
-            GetTrafficLightToolEdgesBinding.Update();
-            GetTrafficLightToolLanesBinding.Update();
         }
 
         private void SwapCustomPhases(int first, int second)
@@ -526,8 +416,6 @@ namespace TrafficManager.Systems.UI
                 group.m_NextSignalGroup = 0;
                 EntityManager.SetComponentData(m_TrafficLightToolSystem.SelectedGroupEntity, group);
             }
-            GetTrafficLightToolEdgesBinding.Update();
-            GetTrafficLightToolLanesBinding.Update();
         }
 
         private void UpdateCustomPhase(int index, UITypes.CustomPhase input)
@@ -578,6 +466,88 @@ namespace TrafficManager.Systems.UI
         private void RemoveCustomPhaseTemplate(string name)
         {
             Mod.s_Settings.RemoveCustomPhaseTemplate(name);
+        }
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_TrafficLightToolSystem = World.GetOrCreateSystemManaged<TrafficLightToolSystem>();
+            m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
+
+            AddConditionalUpdateGetterValueBinding("GetTrafficLightToolState", GetTrafficLightToolState, () => true, interval: 1);
+            AddConditionalUpdateGetterValueBinding(
+                "GetTrafficLightToolSelectedPhaseIndex",
+                GetTrafficLightToolSelectedPhaseIndex,
+                () => m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing,
+                ref m_TrafficLightToolSystem.m_EventOnStateChanged
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetTrafficLightGroup",
+                GetTrafficLightGroup,
+                () => m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing,
+                ref m_TrafficLightToolSystem.m_EventOnStateChanged,
+                new NullableStructWriter<UITypes.TrafficLightGroup>(new ValueWriter<UITypes.TrafficLightGroup>()),
+                interval: 1
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetTrafficLightToolEdges",
+                GetTrafficLightToolEdges,
+                () => m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.Editing,
+                ref m_TrafficLightToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.TrafficLightEdge>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.TrafficLightEdge>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetTrafficLightToolLanes",
+                GetTrafficLightToolLanes,
+                () => m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.Editing,
+                ref m_TrafficLightToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.TrafficLightLane>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.TrafficLightLane>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetTrafficLightMembers",
+                GetTrafficLightMembers,
+                () => m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing,
+                ref m_TrafficLightToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.TrafficLightMember>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.TrafficLightMember>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetCustomPhases",
+                GetCustomPhases,
+                () => m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing,
+                ref m_TrafficLightToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.CustomPhase>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.CustomPhase>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetCustomPhaseTemplates",
+                GetCustomPhaseTemplates,
+                () => m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing,
+                ref m_TrafficLightToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.CustomPhase>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.CustomPhase>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetDefaultCustomPhaseTemplateName",
+                GetDefaultCustomPhaseTemplateName,
+                () => m_TrafficLightToolSystem.State is TrafficLightToolSystem.ToolState.ChooseGroup or TrafficLightToolSystem.ToolState.Editing,
+                ref m_TrafficLightToolSystem.m_EventOnStateChanged
+            );
+
+            AddTriggerBinding<int>("SetTrafficLightToolState", SetTrafficLightToolState);
+            AddTriggerBinding<int>("SetTrafficLightToolSelectedPhaseIndex", SetTrafficLightToolSelectedPhaseIndex);
+            AddTriggerBinding<UITypes.TrafficLightEdge>("UpdatetTrafficLightEdge", UpdatetTrafficLightEdge);
+            AddTriggerBinding<UITypes.TrafficLightLane>("UpdatetTrafficLightLane", UpdatetTrafficLightLane);
+            AddTriggerBinding("AddCustomPhase", AddCustomPhase);
+            AddTriggerBinding<int>("CopyCustomPhase", CopyCustomPhase);
+            AddTriggerBinding<int>("RemoveCustomPhase", RemoveCustomPhase);
+            AddTriggerBinding<int, int>("SwapCustomPhases", SwapCustomPhases);
+            AddTriggerBinding<int, UITypes.CustomPhase>("UpdateCustomPhase", UpdateCustomPhase);
+            AddTriggerBinding<UITypes.TrafficLightGroup>("UpdateTrafficLightGroup", UpdateTrafficLightGroup);
+            AddTriggerBinding<UITypes.CustomPhase>("SaveCustomPhaseTemplate", SaveCustomPhaseTemplate);
+            AddTriggerBinding<string>("RemoveCustomPhaseTemplate", RemoveCustomPhaseTemplate);
         }
     }
 }

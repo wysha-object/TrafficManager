@@ -22,7 +22,6 @@ const GetTrafficLightGroup = bindValue<TrafficLightGroup | null>(
   mod.id,
   'GetTrafficLightGroup',
 )
-
 const GetTrafficLightToolEdges = bindValue<TrafficLightEdge[]>(
   mod.id,
   'GetTrafficLightToolEdges',
@@ -56,7 +55,6 @@ export function useGetTrafficLightToolSelectedPhaseIndexValue(): number {
 export function useGetTrafficLightGroupValue(): TrafficLightGroup | null {
   return useValue(GetTrafficLightGroup)
 }
-
 export function useGetTrafficLightToolEdgesValue(): TrafficLightEdge[] {
   return useValue(GetTrafficLightToolEdges)
 }

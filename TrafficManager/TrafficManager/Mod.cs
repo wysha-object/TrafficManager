@@ -271,7 +271,10 @@ namespace TrafficManager
             updateSystem.UpdateAt<SignsRenderSystem>(SystemUpdatePhase.CompleteRendering);
             updateSystem.UpdateAt<TrafficLightToolSystem>(SystemUpdatePhase.ToolUpdate);
             updateSystem.UpdateAt<RoadRuleToolSystem>(SystemUpdatePhase.ToolUpdate);
-            updateSystem.UpdateAt<UISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<CommonUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<TrafficLightToolUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<RoadRuleToolUISystem>(SystemUpdatePhase.UIUpdate);
+            updateSystem.UpdateAt<BoardingToolUISystem>(SystemUpdatePhase.UIUpdate);
             updateSystem.UpdateAt<TooltipSystem>(SystemUpdatePhase.UITooltip);
         }
 

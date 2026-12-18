@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Colossal.Entities;
 using Colossal.UI.Binding;
@@ -7,39 +8,14 @@ using Game.Routes;
 using Game.UI.InGame;
 using TrafficManager.Components;
 using TrafficManager.Models.UI;
+using TrafficManager.Utils;
 using Unity.Entities;
 
 namespace TrafficManager.Systems.UI
 {
-    public partial class UISystem
+    public partial class BoardingToolUISystem : BaseModUISystem
     {
         private SelectedInfoUISystem m_SelectedInfoUISystem;
-
-        public GetterMapBinding<Entity, List<UITypes.Waypoint>> GetWaypointsBinding { get; set; }
-
-        private void UpdateBoardingTool()
-        {
-            if (m_SelectedInfoUISystem.selectedEntity != Entity.Null)
-            {
-                GetWaypointsBinding.UpdateAll();
-            }
-        }
-
-        private void AddBoardingToolBindings()
-        {
-            m_SelectedInfoUISystem = World.GetOrCreateSystemManaged<SelectedInfoUISystem>();
-
-            AddBinding(
-                GetWaypointsBinding = new GetterMapBinding<Entity, List<UITypes.Waypoint>>(
-                    nameof(TrafficManager),
-                    "GetWaypoints",
-                    GetWaypoints,
-                    valueWriter: new ListWriter<UITypes.Waypoint>()
-                )
-            );
-
-            AddBinding(new TriggerBinding<UITypes.Waypoint>(nameof(TrafficManager), "SetWaypoint", SetWaypoint));
-        }
 
         private List<UITypes.Waypoint> GetWaypoints(Entity input)
         {
@@ -126,6 +102,25 @@ namespace TrafficManager.Systems.UI
                 }
             }
             commandBuffer.Playback(EntityManager);
+        }
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_SelectedInfoUISystem = World.GetOrCreateSystemManaged<SelectedInfoUISystem>();
+
+            Action eventSelectionChanged = null;
+            AddConditionalUpdateGetterMapBinding<Entity, List<UITypes.Waypoint>>(
+                "GetWaypoints",
+                GetWaypoints,
+                () => m_SelectedInfoUISystem.selectedEntity != Entity.Null,
+                ref eventSelectionChanged,
+                valueWriter: new ListWriter<UITypes.Waypoint>(),
+                comparer: EqualityComparerUtils.ListEqualityComparer<UITypes.Waypoint>.Instance
+            );
+            m_SelectedInfoUISystem.eventSelectionChanged += (_, _, _) => eventSelectionChanged?.Invoke();
+
+            AddTriggerBinding<UITypes.Waypoint>("SetWaypoint", SetWaypoint);
         }
     }
 }

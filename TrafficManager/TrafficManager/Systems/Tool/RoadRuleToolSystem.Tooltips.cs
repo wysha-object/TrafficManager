@@ -1,3 +1,4 @@
+using System.Linq;
 using Game.UI.Localization;
 using Game.UI.Tooltip;
 using TrafficManager.Systems.Tooltip;
@@ -43,7 +44,7 @@ namespace TrafficManager.Systems.Tool
         {
             if (IsValidEntity(entity))
             {
-                if (ChoosedEdgeList.Count == 0)
+                if (m_ChoosedEdgeList.Count == 0)
                 {
                     m_TooltipSystem.ShowTooltip(m_ChooseEdgeTooltip);
                 }
@@ -61,7 +62,7 @@ namespace TrafficManager.Systems.Tool
                 else
                 {
                     m_TooltipSystem.ShowTooltip(m_AddEdgeTooltip);
-                    if (ChoosedEdgeList.Contains(entity))
+                    if (m_ChoosedEdgeList.Contains(entity))
                     {
                         m_TooltipSystem.ShowTooltip(m_RemoveEdgeTooltip);
                     }

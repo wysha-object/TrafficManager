@@ -20,26 +20,17 @@ using SubLane = Game.Net.SubLane;
 
 namespace TrafficManager.Systems.UI
 {
-    public partial class UISystem
+    public partial class RoadRuleToolUISystem : BaseModUISystem
     {
         private RoadRuleToolSystem m_RoadRuleToolSystem;
-
-        public GetterValueBinding<List<UITypes.RoadRuleEdge>> GetRoadRuleToolEdgesBinding { get; set; }
-
-        public GetterValueBinding<List<UITypes.RoadRuleLane>> GetRoadRuleToolLanesBinding { get; set; }
-
-        public GetterValueBinding<List<UITypes.RoadRuleMasterLane>> GetRoadRuleToolMasterLanesBinding { get; set; }
-
-        public GetterValueBinding<List<UITypes.RoadRuleSlaveLane>> GetRoadRuleToolSlaveLanesBinding { get; set; }
-
-        private GetterValueBinding<List<int>> GetRoadRuleToolSelectedLanesBinding { get; set; }
+        private ReprocessMarkSystem m_ReprocessMarkSystem;
 
         private IEnumerable<IGrouping<int, (Entity subLane, Entity edge)>> GetRoadRuleLaneGroups(bool? slave = null)
         {
             var lanes = new List<(int index, Entity subLane, Entity edge)>();
             if (m_RoadRuleToolSystem.ChoosedEdgeCompositionInfo is EdgeUtils.EdgeCompositionInfo edgeCompositionInfo)
             {
-                foreach (var edge in m_RoadRuleToolSystem.ChoosedEdgeList)
+                foreach (var edge in m_RoadRuleToolSystem.ChoosedEdges)
                 {
                     if (!EntityManager.TryGetBuffer<SubLane>(edge, true, out var subLaneBuffer))
                     {
@@ -64,90 +55,6 @@ namespace TrafficManager.Systems.UI
             return lanes.GroupBy(lane => lane.index, lane => (lane.subLane, lane.edge)).OrderBy(group => group.Key);
         }
 
-        private void UpdateRoadRuleTool()
-        {
-            if (m_RoadRuleToolSystem.State is RoadRuleToolSystem.ToolState.EditLane or RoadRuleToolSystem.ToolState.EditLaneGroup)
-            {
-                GetRoadRuleToolSelectedLanesBinding.Update();
-            }
-        }
-
-        private void AddRoadRuleToolBindings()
-        {
-            m_RoadRuleToolSystem = World.GetOrCreateSystemManaged<RoadRuleToolSystem>();
-
-            AddUpdateBinding(new GetterValueBinding<int>(nameof(TrafficManager), "GetRoadRuleToolState", GetRoadRuleToolState));
-
-            AddBinding(
-                GetRoadRuleToolEdgesBinding = new GetterValueBinding<List<UITypes.RoadRuleEdge>>(
-                    nameof(TrafficManager),
-                    "GetRoadRuleToolEdges",
-                    GetRoadRuleToolEdges,
-                    new ListWriter<UITypes.RoadRuleEdge>()
-                )
-            );
-            AddBinding(
-                GetRoadRuleToolLanesBinding = new GetterValueBinding<List<UITypes.RoadRuleLane>>(
-                    nameof(TrafficManager),
-                    "GetRoadRuleToolLanes",
-                    GetRoadRuleToolLanes,
-                    new ListWriter<UITypes.RoadRuleLane>()
-                )
-            );
-            AddBinding(
-                GetRoadRuleToolMasterLanesBinding = new GetterValueBinding<List<UITypes.RoadRuleMasterLane>>(
-                    nameof(TrafficManager),
-                    "GetRoadRuleToolMasterLanes",
-                    GetRoadRuleToolMasterLanes,
-                    new ListWriter<UITypes.RoadRuleMasterLane>()
-                )
-            );
-            AddBinding(
-                GetRoadRuleToolSlaveLanesBinding = new GetterValueBinding<List<UITypes.RoadRuleSlaveLane>>(
-                    nameof(TrafficManager),
-                    "GetRoadRuleToolSlaveLanes",
-                    GetRoadRuleToolSlaveLanes,
-                    new ListWriter<UITypes.RoadRuleSlaveLane>()
-                )
-            );
-            AddBinding(
-                GetRoadRuleToolSelectedLanesBinding = new GetterValueBinding<List<int>>(
-                    nameof(TrafficManager),
-                    "GetRoadRuleToolSelectedLanes",
-                    GetRoadRuleToolSelectedLanes,
-                    new ListWriter<int>()
-                )
-            );
-
-            AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "SetRoadRuleToolState", SetRoadRuleToolState));
-            AddBinding(new TriggerBinding<int>(nameof(TrafficManager), "ToggleRoadRuleToolSelectedLane", ToggleRoadRuleToolSelectedLane));
-            AddBinding(new TriggerBinding(nameof(TrafficManager), "ClearRoadRuleToolSelectedEdges", ClearRoadRuleToolSelectedEdges));
-            AddBinding(
-                new TriggerBinding<List<UITypes.RoadRuleLane>>(
-                    nameof(TrafficManager),
-                    "UpdateRoadRuleToolLaneRules",
-                    UpdateRoadRuleToolLaneRules,
-                    new ListReader<UITypes.RoadRuleLane>()
-                )
-            );
-            AddBinding(
-                new TriggerBinding<List<UITypes.RoadRuleMasterLane>>(
-                    nameof(TrafficManager),
-                    "UpdateRoadRuleToolMasterLaneRules",
-                    UpdateRoadRuleToolMasterLaneRules,
-                    new ListReader<UITypes.RoadRuleMasterLane>()
-                )
-            );
-            AddBinding(
-                new TriggerBinding<List<UITypes.RoadRuleSlaveLane>>(
-                    nameof(TrafficManager),
-                    "UpdateRoadRuleToolSlaveLaneRules",
-                    UpdateRoadRuleToolSlaveLaneRules,
-                    new ListReader<UITypes.RoadRuleSlaveLane>()
-                )
-            );
-        }
-
         private int GetRoadRuleToolState()
         {
             return (int)m_RoadRuleToolSystem.State;
@@ -156,7 +63,7 @@ namespace TrafficManager.Systems.UI
         private List<UITypes.RoadRuleEdge> GetRoadRuleToolEdges()
         {
             var output = new List<UITypes.RoadRuleEdge>();
-            foreach (var entity in m_RoadRuleToolSystem.ChoosedEdgeList)
+            foreach (var entity in m_RoadRuleToolSystem.ChoosedEdges)
             {
                 if (EntityManager.TryGetComponent<EdgeGeometry>(entity, out var geometry))
                 {
@@ -274,25 +181,12 @@ namespace TrafficManager.Systems.UI
 
         private void ToggleRoadRuleToolSelectedLane(int laneIndex)
         {
-            if (m_RoadRuleToolSystem.SelectedLaneIndices.Contains(laneIndex))
-            {
-                m_RoadRuleToolSystem.SelectedLaneIndices.Remove(laneIndex);
-            }
-            else
-            {
-                m_RoadRuleToolSystem.SelectedLaneIndices.Add(laneIndex);
-            }
-            GetRoadRuleToolSelectedLanesBinding.Update();
+            m_RoadRuleToolSystem.ToggleSelectedLaneIndex(laneIndex);
         }
 
         private void ClearRoadRuleToolSelectedEdges()
         {
-            m_RoadRuleToolSystem.ChoosedEdgeList.Clear();
-            m_RoadRuleToolSystem.SelectedLaneIndices.Clear();
-            GetRoadRuleToolEdgesBinding.Update();
-            GetRoadRuleToolLanesBinding.Update();
-            GetRoadRuleToolMasterLanesBinding.Update();
-            GetRoadRuleToolSlaveLanesBinding.Update();
+            m_RoadRuleToolSystem.ClearSelection();
         }
 
         private void UpdateRoadRuleToolLaneRules(List<UITypes.RoadRuleLane> input)
@@ -308,7 +202,6 @@ namespace TrafficManager.Systems.UI
                     EntityManager.AddComponent<Updated>(entity);
                 }
             }
-            GetRoadRuleToolLanesBinding.Update();
         }
 
         private void UpdateRoadRuleToolMasterLaneRules(List<UITypes.RoadRuleMasterLane> input)
@@ -332,7 +225,6 @@ namespace TrafficManager.Systems.UI
                 }
             }
             m_ReprocessMarkSystem.Reprocess = true;
-            GetRoadRuleToolMasterLanesBinding.Update();
         }
 
         private void UpdateRoadRuleToolSlaveLaneRules(List<UITypes.RoadRuleSlaveLane> input)
@@ -355,7 +247,62 @@ namespace TrafficManager.Systems.UI
                     EntityManager.AddComponent<Updated>(entity);
                 }
             }
-            GetRoadRuleToolSlaveLanesBinding.Update();
+        }
+
+        protected override void OnCreate()
+        {
+            base.OnCreate();
+            m_RoadRuleToolSystem = World.GetOrCreateSystemManaged<RoadRuleToolSystem>();
+            m_ReprocessMarkSystem = World.GetOrCreateSystemManaged<ReprocessMarkSystem>();
+
+            AddConditionalUpdateGetterValueBinding("GetRoadRuleToolState", GetRoadRuleToolState, () => true, interval: 1);
+            AddConditionalUpdateGetterValueBinding(
+                "GetRoadRuleToolEdges",
+                GetRoadRuleToolEdges,
+                () => m_RoadRuleToolSystem.State is not RoadRuleToolSystem.ToolState.Disabled,
+                ref m_RoadRuleToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.RoadRuleEdge>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.RoadRuleEdge>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetRoadRuleToolLanes",
+                GetRoadRuleToolLanes,
+                () => m_RoadRuleToolSystem.State is not RoadRuleToolSystem.ToolState.Disabled,
+                ref m_RoadRuleToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.RoadRuleLane>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.RoadRuleLane>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetRoadRuleToolMasterLanes",
+                GetRoadRuleToolMasterLanes,
+                () => m_RoadRuleToolSystem.State is not RoadRuleToolSystem.ToolState.Disabled,
+                ref m_RoadRuleToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.RoadRuleMasterLane>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.RoadRuleMasterLane>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetRoadRuleToolSlaveLanes",
+                GetRoadRuleToolSlaveLanes,
+                () => m_RoadRuleToolSystem.State is not RoadRuleToolSystem.ToolState.Disabled,
+                ref m_RoadRuleToolSystem.m_EventOnStateChanged,
+                new ListWriter<UITypes.RoadRuleSlaveLane>(),
+                EqualityComparerUtils.ListEqualityComparer<UITypes.RoadRuleSlaveLane>.Instance
+            );
+            AddConditionalUpdateGetterValueBinding(
+                "GetRoadRuleToolSelectedLanes",
+                GetRoadRuleToolSelectedLanes,
+                () => m_RoadRuleToolSystem.State is not RoadRuleToolSystem.ToolState.Disabled,
+                ref m_RoadRuleToolSystem.m_EventOnStateChanged,
+                new ListWriter<int>(),
+                EqualityComparerUtils.ListEqualityComparer<int>.Instance
+            );
+
+            AddTriggerBinding<int>("SetRoadRuleToolState", SetRoadRuleToolState);
+            AddTriggerBinding<int>("ToggleRoadRuleToolSelectedLane", ToggleRoadRuleToolSelectedLane);
+            AddTriggerBinding("ClearRoadRuleToolSelectedEdges", ClearRoadRuleToolSelectedEdges);
+            AddTriggerBinding("UpdateRoadRuleToolLaneRules", UpdateRoadRuleToolLaneRules, new ListReader<UITypes.RoadRuleLane>());
+            AddTriggerBinding("UpdateRoadRuleToolMasterLaneRules", UpdateRoadRuleToolMasterLaneRules, new ListReader<UITypes.RoadRuleMasterLane>());
+            AddTriggerBinding("UpdateRoadRuleToolSlaveLaneRules", UpdateRoadRuleToolSlaveLaneRules, new ListReader<UITypes.RoadRuleSlaveLane>());
         }
     }
 }

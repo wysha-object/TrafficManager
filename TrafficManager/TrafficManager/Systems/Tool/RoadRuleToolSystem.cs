@@ -1,4 +1,6 @@
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using Colossal.Collections;
 using Colossal.Entities;
 using Game.Common;
@@ -26,9 +28,11 @@ namespace TrafficManager.Systems.Tool
             EditLane = 2,
         }
 
-        private UISystem m_UISystem;
-
         private OverlayRenderSystem m_OverlayRenderSystem;
+
+        public readonly List<Entity> m_ChoosedEdgeList = new List<Entity>();
+
+        public readonly HashSet<int> m_SelectedLaneIndices = new HashSet<int>();
 
         private bool m_Draging;
 
@@ -39,6 +43,8 @@ namespace TrafficManager.Systems.Tool
         private readonly List<Entity> m_DragPath = new List<Entity>();
 
         private bool m_Underground;
+
+        public Action m_EventOnStateChanged;
 
         public ToolState State
         {
@@ -60,20 +66,40 @@ namespace TrafficManager.Systems.Tool
                 {
                     m_ToolSystem.activeTool = this;
                 }
-                SelectedLaneIndices.Clear();
+                m_SelectedLaneIndices.Clear();
                 field = value;
+                m_EventOnStateChanged?.Invoke();
             }
         }
 
         public EdgeUtils.EdgeCompositionInfo? ChoosedEdgeCompositionInfo { get; private set; }
 
-        public List<Entity> ChoosedEdgeList { get; } = new List<Entity>();
-
-        public HashSet<int> SelectedLaneIndices { get; } = new HashSet<int>();
-
         public override string toolID => "RoadRule Tool";
 
         public override bool allowUnderground => true;
+
+        public Entity[] ChoosedEdges => m_ChoosedEdgeList.ToArray();
+        public int[] SelectedLaneIndices => m_SelectedLaneIndices.ToArray();
+
+        public void ClearSelection()
+        {
+            m_ChoosedEdgeList.Clear();
+            m_SelectedLaneIndices.Clear();
+            m_EventOnStateChanged?.Invoke();
+        }
+
+        public void ToggleSelectedLaneIndex(int index)
+        {
+            if (m_SelectedLaneIndices.Contains(index))
+            {
+                m_SelectedLaneIndices.Remove(index);
+            }
+            else
+            {
+                m_SelectedLaneIndices.Add(index);
+            }
+            m_EventOnStateChanged?.Invoke();
+        }
 
         private void UpdateDragPath(Entity end)
         {
@@ -88,7 +114,7 @@ namespace TrafficManager.Systems.Tool
                 {
                     return;
                 }
-                if (m_RemoveDrag && !ChoosedEdgeList.Contains(end))
+                if (m_RemoveDrag && !m_ChoosedEdgeList.Contains(end))
                 {
                     return;
                 }
@@ -146,7 +172,7 @@ namespace TrafficManager.Systems.Tool
                     }
                     if (!compatibleCache.TryGetValue(connectedEdge.m_Edge, out bool allow))
                     {
-                        allow = m_RemoveDrag ? ChoosedEdgeList.Contains(connectedEdge.m_Edge) : IsValidEntity(connectedEdge.m_Edge);
+                        allow = m_RemoveDrag ? m_ChoosedEdgeList.Contains(connectedEdge.m_Edge) : IsValidEntity(connectedEdge.m_Edge);
                         compatibleCache.Add(connectedEdge.m_Edge, allow);
                     }
                     if (!allow)
@@ -209,13 +235,10 @@ namespace TrafficManager.Systems.Tool
             m_SignsRenderSystem.ClearBuffer(SystemHandle);
             m_DragPath.Clear();
             ChoosedEdgeCompositionInfo = null;
-            SelectedLaneIndices.Clear();
-            ChoosedEdgeList.Clear();
-            m_UISystem.GetRoadRuleToolEdgesBinding.Update();
-            m_UISystem.GetRoadRuleToolLanesBinding.Update();
-            m_UISystem.GetRoadRuleToolMasterLanesBinding.Update();
-            m_UISystem.GetRoadRuleToolSlaveLanesBinding.Update();
+            m_SelectedLaneIndices.Clear();
+            m_ChoosedEdgeList.Clear();
             DrawHighlightedEdges();
+            m_EventOnStateChanged?.Invoke();
         }
 
         public override PrefabBase GetPrefab()
@@ -287,29 +310,26 @@ namespace TrafficManager.Systems.Tool
                     {
                         foreach (var edge in m_DragPath)
                         {
-                            ChoosedEdgeList.Remove(edge);
+                            m_ChoosedEdgeList.Remove(edge);
                         }
                     }
                     else
                     {
                         foreach (var edge in m_DragPath)
                         {
-                            if (!ChoosedEdgeList.Contains(edge))
+                            if (!m_ChoosedEdgeList.Contains(edge))
                             {
-                                ChoosedEdgeList.Add(edge);
+                                m_ChoosedEdgeList.Add(edge);
                             }
                         }
                     }
-                    m_UISystem.GetRoadRuleToolEdgesBinding.Update();
-                    m_UISystem.GetRoadRuleToolLanesBinding.Update();
-                    m_UISystem.GetRoadRuleToolMasterLanesBinding.Update();
-                    m_UISystem.GetRoadRuleToolSlaveLanesBinding.Update();
+                    m_EventOnStateChanged?.Invoke();
                 }
             }
             else
             {
                 m_DragStartEdge = entity;
-                if (ChoosedEdgeList.Count == 0)
+                if (m_ChoosedEdgeList.Count == 0)
                 {
                     ChoosedEdgeCompositionInfo = null;
                 }
@@ -329,7 +349,7 @@ namespace TrafficManager.Systems.Tool
                             ChoosedEdgeCompositionInfo = EdgeUtils.GetEdgeCompositionInfo(roadComposition, netCompositionLaneBuffer);
                         }
                     }
-                    else if (ChoosedEdgeList.Count > 0 && ChoosedEdgeList.Contains(entity) && secondaryApplyAction.WasPressedThisFrame())
+                    else if (m_ChoosedEdgeList.Count > 0 && m_ChoosedEdgeList.Contains(entity) && secondaryApplyAction.WasPressedThisFrame())
                     {
                         m_Draging = true;
                         m_RemoveDrag = true;
@@ -338,19 +358,20 @@ namespace TrafficManager.Systems.Tool
             }
             UpdateDragPath(entity);
 
-            if (ChoosedEdgeList.Count == 0)
+            if (m_ChoosedEdgeList.Count == 0 && m_SelectedLaneIndices.Count > 0)
             {
-                SelectedLaneIndices.Clear();
+                m_SelectedLaneIndices.Clear();
+                m_EventOnStateChanged?.Invoke();
             }
 
             UpdateTooltips(entity);
             DrawHighlightedEdges();
             JobHandle drawRuleSignDeps = ScheduleDrawRuleSignJob(new JobHandle());
             JobHandle overlayBufferDeps = new JobHandle();
-            if (ChoosedEdgeList.Count > 0 && (ChoosedEdgeCompositionInfo is EdgeUtils.EdgeCompositionInfo edgeCompositionInfo))
+            if (m_ChoosedEdgeList.Count > 0 && (ChoosedEdgeCompositionInfo is EdgeUtils.EdgeCompositionInfo edgeCompositionInfo))
             {
                 var overlayBuffer = m_OverlayRenderSystem.GetBuffer(out overlayBufferDeps);
-                overlayBufferDeps = ScheduleDrawSelectedLaneJob(overlayBufferDeps, ChoosedEdgeList, edgeCompositionInfo, SelectedLaneIndices, overlayBuffer);
+                overlayBufferDeps = ScheduleDrawSelectedLaneJob(overlayBufferDeps, m_ChoosedEdgeList, edgeCompositionInfo, m_SelectedLaneIndices, overlayBuffer);
                 m_OverlayRenderSystem.AddBufferWriter(overlayBufferDeps);
             }
             deps = JobHandle.CombineDependencies(deps, drawRuleSignDeps, overlayBufferDeps);
@@ -361,7 +382,6 @@ namespace TrafficManager.Systems.Tool
         {
             base.OnCreate();
             m_SignsRenderSystem = World.GetOrCreateSystemManaged<SignsRenderSystem>();
-            m_UISystem = World.GetOrCreateSystemManaged<UISystem>();
             m_OverlayRenderSystem = World.GetOrCreateSystemManaged<OverlayRenderSystem>();
             m_ToolSystem.EventToolChanged += ToolChanged;
             CreateTooltips();

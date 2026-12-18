@@ -10,7 +10,6 @@ import type {
 import { RoadRuleToolState } from 'enums/road-rule-tool'
 
 const GetRoadRuleToolState = bindValue<number>(mod.id, 'GetRoadRuleToolState')
-
 const GetRoadRuleToolEdges = bindValue<RoadRuleEdge[]>(
   mod.id,
   'GetRoadRuleToolEdges',
@@ -40,7 +39,6 @@ const GetRoadRuleToolSelectedLanes = bindValue<number[]>(
 export function useGetRoadRuleToolStateValue(): RoadRuleToolState {
   return useValue(GetRoadRuleToolState)
 }
-
 export function useGetRoadRuleToolEdgesValue() {
   return useValue(GetRoadRuleToolEdges)
 }

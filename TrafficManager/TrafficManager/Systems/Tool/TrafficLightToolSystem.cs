@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Colossal.Entities;
 using Game.Common;
@@ -31,8 +32,8 @@ namespace TrafficManager.Systems.Tool
         private OverlayRenderSystem m_OverlayRenderSystem;
         private IconRenderSystem m_IconRenderSystem;
         private NameSystem m_NameSystem;
-        private UISystem m_UISystem;
         private bool m_Underground;
+        public Action m_EventOnStateChanged;
 
         public ToolState State
         {
@@ -60,7 +61,15 @@ namespace TrafficManager.Systems.Tool
 
         public Entity SelectedGroupEntity { get; private set; }
 
-        public int SelectedPhaseIndex { get; set; } = -1;
+        public int SelectedPhaseIndex
+        {
+            get;
+            set
+            {
+                field = value;
+                m_EventOnStateChanged?.Invoke();
+            }
+        } = -1;
 
         public override string toolID => "TrafficLight Tool";
 
@@ -74,8 +83,7 @@ namespace TrafficManager.Systems.Tool
                 EntityManager.AddComponentData(entity, new TrafficLightMember { m_TrafficLightGroup = SelectedGroupEntity });
                 EntityManager.AddComponentData(entity, new Updated());
                 State = ToolState.ChooseGroup;
-                m_UISystem.GetTrafficLightToolEdgesBinding.Update();
-                m_UISystem.GetTrafficLightToolLanesBinding.Update();
+                m_EventOnStateChanged?.Invoke();
             }
         }
 
@@ -105,8 +113,7 @@ namespace TrafficManager.Systems.Tool
                 State = ToolState.ChooseGroup;
             }
             EntityManager.AddComponentData(entity, new Updated());
-            m_UISystem.GetTrafficLightToolEdgesBinding.Update();
-            m_UISystem.GetTrafficLightToolLanesBinding.Update();
+            m_EventOnStateChanged?.Invoke();
         }
 
         private void ChooseTrafficLightGroupEntity(Entity entity)
@@ -145,8 +152,7 @@ namespace TrafficManager.Systems.Tool
             }
 
             SelectedGroupEntity = groupEntity;
-            m_UISystem.GetTrafficLightToolEdgesBinding?.Update();
-            m_UISystem.GetTrafficLightToolLanesBinding?.Update();
+            m_EventOnStateChanged?.Invoke();
         }
 
         private bool IsValidEntity(Entity entity)
@@ -352,7 +358,6 @@ namespace TrafficManager.Systems.Tool
             m_OverlayRenderSystem = World.GetOrCreateSystemManaged<OverlayRenderSystem>();
             m_IconRenderSystem = World.GetOrCreateSystemManaged<IconRenderSystem>();
             m_NameSystem = World.GetOrCreateSystemManaged<NameSystem>();
-            m_UISystem = World.GetOrCreateSystemManaged<UISystem>();
             m_ToolSystem.EventToolChanged += ToolChanged;
             CreateTooltips();
         }

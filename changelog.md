@@ -1,1 +1,2 @@
 - Fix icon scaling
+- Optimize ui

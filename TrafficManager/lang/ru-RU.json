@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "Выберите участки дороги для изменения их правил.",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "Выбрано: {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "Запретить",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "Фиксированная стоимость",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "Избегать",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "Держаться полосы",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "Уменьшает вероятность смены полосы транспортом на выбранных полосах.",

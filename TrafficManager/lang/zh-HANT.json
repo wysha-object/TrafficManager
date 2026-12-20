@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "選擇道路路段以編輯其規則。",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "已選擇：{{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "禁止",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "固定成本",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "避開",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "保持車道",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "降低車輛在所選車道上變道的可能性。",

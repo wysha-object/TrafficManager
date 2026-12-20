@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "Seleziona i segmenti stradali di cui modificare le regole.",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "Selezionati: {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "Vieta",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "Costo fisso",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "Evita",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "Mantieni nella corsia",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "Riduce la probabilità che i veicoli cambino corsia sulle corsie selezionate.",

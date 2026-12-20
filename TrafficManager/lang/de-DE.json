@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "Wähle Straßensegmente aus, um ihre Regeln zu bearbeiten.",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "Ausgewählt: {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "Verbieten",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "Feste Kosten",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "Vermeiden",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "Spur beibehalten",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "Verringert die Wahrscheinlichkeit, dass Fahrzeuge auf den ausgewählten Spuren die Spur wechseln.",

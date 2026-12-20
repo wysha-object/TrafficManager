@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "규칙을 편집할 도로 구간을 선택하세요.",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "선택됨: {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "금지",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "고정 비용",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "회피",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "차선 유지",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "선택한 차선에서 차량이 차선을 변경할 가능성을 낮춥니다.",

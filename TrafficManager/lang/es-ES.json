@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "Selecciona segmentos de carretera para editar sus reglas.",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "Seleccionados: {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "Prohibir",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "Coste fijo",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "Evitar",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "Mantenerse en el carril",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "Reduce la probabilidad de que los vehículos cambien de carril en los carriles seleccionados.",

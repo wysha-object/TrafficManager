@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "Sélectionnez des segments de route pour modifier leurs règles.",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "Sélectionnés : {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "Interdire",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "Coût fixe",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "Éviter",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "Rester dans la voie",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "Réduit la probabilité que les véhicules changent de voie sur les voies sélectionnées.",

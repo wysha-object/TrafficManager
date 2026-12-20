@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "Selecione trechos de vias para editar suas regras.",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "Selecionados: {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "Proibir",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "Custo fixo",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "Evitar",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "Manter na faixa",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "Reduz a probabilidade de os veículos mudarem de faixa nas faixas selecionadas.",

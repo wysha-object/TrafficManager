@@ -86,10 +86,10 @@ namespace TrafficManager.Systems.Tool
                     if (m_Mode == ToolState.EditLaneGroup && masterData.Length != 0)
                     {
                         var r = masterData[lane].m_VehicleRules;
-                        emergency = math.max((int)r.m_Ambulance.m_Option, math.max((int)r.m_FireTruck.m_Option, (int)r.m_Police.m_Option));
-                        service = math.max(math.max((int)r.m_GarbageTruck.m_Option, (int)r.m_Hearse.m_Option), math.max((int)r.m_Maintenance.m_Option, (int)r.m_PostVan.m_Option));
-                        publicTransport = math.max((int)r.m_PublicTransport.m_Option, (int)r.m_Taxi.m_Option);
-                        privateTransport = math.max((int)r.m_PersonalCar.m_Option, (int)r.m_DeliveryTruck.m_Option);
+                        emergency = MergeVehicleRuleOptions((int)r.m_Ambulance.m_Option, MergeVehicleRuleOptions((int)r.m_FireTruck.m_Option, (int)r.m_Police.m_Option));
+                        service = MergeVehicleRuleOptions(MergeVehicleRuleOptions((int)r.m_GarbageTruck.m_Option, (int)r.m_Hearse.m_Option), MergeVehicleRuleOptions((int)r.m_Maintenance.m_Option, (int)r.m_PostVan.m_Option));
+                        publicTransport = MergeVehicleRuleOptions((int)r.m_PublicTransport.m_Option, (int)r.m_Taxi.m_Option);
+                        privateTransport = MergeVehicleRuleOptions((int)r.m_PersonalCar.m_Option, (int)r.m_DeliveryTruck.m_Option);
                         bicycle = (int)r.m_Bicycle.m_Option;
                     }
                     else if (m_Mode == ToolState.EditLane && slaveData.Length != 0)
@@ -100,30 +100,17 @@ namespace TrafficManager.Systems.Tool
                             signs.Add(Sign.InfoSignKeepInLane);
                         }
                         var r = rules.m_VehicleRules;
-                        emergency = math.max((int)r.m_Ambulance.m_Option, math.max((int)r.m_FireTruck.m_Option, (int)r.m_Police.m_Option));
-                        service = math.max(math.max((int)r.m_GarbageTruck.m_Option, (int)r.m_Hearse.m_Option), math.max((int)r.m_Maintenance.m_Option, (int)r.m_PostVan.m_Option));
-                        publicTransport = math.max((int)r.m_PublicTransport.m_Option, (int)r.m_Taxi.m_Option);
-                        privateTransport = math.max((int)r.m_PersonalCar.m_Option, (int)r.m_DeliveryTruck.m_Option);
+                        emergency = MergeVehicleRuleOptions((int)r.m_Ambulance.m_Option, MergeVehicleRuleOptions((int)r.m_FireTruck.m_Option, (int)r.m_Police.m_Option));
+                        service = MergeVehicleRuleOptions(MergeVehicleRuleOptions((int)r.m_GarbageTruck.m_Option, (int)r.m_Hearse.m_Option), MergeVehicleRuleOptions((int)r.m_Maintenance.m_Option, (int)r.m_PostVan.m_Option));
+                        publicTransport = MergeVehicleRuleOptions((int)r.m_PublicTransport.m_Option, (int)r.m_Taxi.m_Option);
+                        privateTransport = MergeVehicleRuleOptions((int)r.m_PersonalCar.m_Option, (int)r.m_DeliveryTruck.m_Option);
                         bicycle = (int)r.m_Bicycle.m_Option;
                     }
-                    for (int group = 0; group < 5; group++)
-                    {
-                        var (option, firstIcon) = group switch
-                        {
-                            0 => (emergency, Sign.InfoSignEmergencyPrefer),
-                            1 => (service, Sign.InfoSignServicePrefer),
-                            2 => (publicTransport, Sign.InfoSignPublicPrefer),
-                            3 => (privateTransport, Sign.InfoSignPrivatePrefer),
-                            _ => (bicycle, Sign.InfoSignBicyclePrefer),
-                        };
-                        if (option is < 1 or > 3)
-                        {
-                            continue;
-                        }
-                        // Slave options start at Prefer; master options start at Forbidden.
-                        var index = m_Mode == ToolState.EditLaneGroup ? option : option - 1;
-                        signs.Add((Sign)((uint)firstIcon + (uint)index));
-                    }
+                    AddVehicleRuleSign(ref signs, emergency, Sign.InfoSignEmergencyPrefer, Sign.InfoSignEmergencyForbidden, Sign.InfoSignEmergencyDisallow, Sign.InfoSignEmergencyUnknown);
+                    AddVehicleRuleSign(ref signs, service, Sign.InfoSignServicePrefer, Sign.InfoSignServiceForbidden, Sign.InfoSignServiceDisallow, Sign.InfoSignServiceUnknown);
+                    AddVehicleRuleSign(ref signs, publicTransport, Sign.InfoSignPublicPrefer, Sign.InfoSignPublicForbidden, Sign.InfoSignPublicDisallow, Sign.InfoSignPublicUnknown);
+                    AddVehicleRuleSign(ref signs, privateTransport, Sign.InfoSignPrivatePrefer, Sign.InfoSignPrivateForbidden, Sign.InfoSignPrivateDisallow, Sign.InfoSignPrivateUnknown);
+                    AddVehicleRuleSign(ref signs, bicycle, Sign.InfoSignBicyclePrefer, Sign.InfoSignBicycleForbidden, Sign.InfoSignBicycleDisallow, Sign.InfoSignBicycleUnknown);
                     if (signs.Length != 0)
                     {
                         float3 anchor = MathUtils.Position(curveData[lane].m_Bezier, 0.5f) + new float3(0f, 1.5f, 0f);
@@ -131,6 +118,51 @@ namespace TrafficManager.Systems.Tool
                     }
                 }
                 m_SignBuffer.EndBatch();
+            }
+
+            private static int MergeVehicleRuleOptions(int first, int second)
+            {
+                return first == second ? first : -1;
+            }
+
+            private void AddVehicleRuleSign(ref FixedList32Bytes<Sign> signs, int option, Sign prefer, Sign forbidden, Sign disallow, Sign unknown)
+            {
+                if (option == -1)
+                {
+                    signs.Add(unknown);
+                    return;
+                }
+
+                if (m_Mode == ToolState.EditLaneGroup)
+                {
+                    switch ((MasterLaneRules.Rule.Option)option)
+                    {
+                        case MasterLaneRules.Rule.Option.Prefer:
+                            signs.Add(prefer);
+                            break;
+                        case MasterLaneRules.Rule.Option.Forbidden:
+                            signs.Add(forbidden);
+                            break;
+                        case MasterLaneRules.Rule.Option.Disallow:
+                            signs.Add(disallow);
+                            break;
+                    }
+                }
+                else if (m_Mode == ToolState.EditLane)
+                {
+                    switch ((SlaveLaneRules.Rule.Option)option)
+                    {
+                        case SlaveLaneRules.Rule.Option.Prefer:
+                            signs.Add(prefer);
+                            break;
+                        case SlaveLaneRules.Rule.Option.Forbidden:
+                            signs.Add(forbidden);
+                            break;
+                        case SlaveLaneRules.Rule.Option.Disallow:
+                            signs.Add(disallow);
+                            break;
+                    }
+                }
             }
         }
 

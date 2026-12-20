@@ -1,4 +1,5 @@
 import type { Entity } from 'cs2/utils'
+import type { MasterLaneRuleOption, SlaveLaneRuleOption } from 'enums/road-rule-tool'
 import type { FieldValue } from 'types'
 
 export type RoadRuleEdge = {
@@ -14,8 +15,7 @@ export interface RoadRuleLane {
 }
 
 export interface RoadRuleMasterLaneRule {
-  option: number
-  fixedCost: number
+  option: MasterLaneRuleOption
 }
 
 export interface RoadRuleMasterLane {
@@ -24,7 +24,7 @@ export interface RoadRuleMasterLane {
 }
 
 export interface RoadRuleSlaveLaneRule {
-  option: number
+  option: SlaveLaneRuleOption
 }
 
 export interface RoadRuleSlaveLane {

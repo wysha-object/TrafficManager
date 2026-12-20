@@ -733,11 +733,6 @@ namespace TrafficManager.Jobs
                 float num = PathUtils.CalculateSpeed(in pathSpecification, in m_Parameters);
                 float num2 = delta.y - delta.x;
 
-                if (rule.m_Option == MasterLaneRules.Rule.Option.FixedCost)
-                {
-                    return rule.m_FixedCost * math.abs(num2);
-                }
-
                 float2 yz = math.select(
                     0f,
                     new float2(1f, 0.1f),
@@ -770,7 +765,12 @@ namespace TrafficManager.Jobs
                 x2.y &= (flags & m_FreeBackward) != 0;
                 x2.x |= (pathSpecification.m_Methods & m_Parameters.m_Methods) == PathMethod.Boarding;
                 x.xyz = math.select(x.xyz, 0f, math.any(x2));
-                return math.dot(x, m_Parameters.m_Weights.m_Value) * math.abs(num2);
+                var rs = math.dot(x, m_Parameters.m_Weights.m_Value);
+                if (rule.m_Option == MasterLaneRules.Rule.Option.Prefer)
+                {
+                    rs *= 0.5f;
+                }
+                return rs * math.abs(num2);
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]

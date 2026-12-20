@@ -100,9 +100,8 @@ namespace TrafficManager.Models.UI
 
             public void ApplyTo(ref LaneRules laneRules)
             {
-                resetToDefault.ApplyTo(
-                    ref laneRules.m_Options,
-                    (value, ref target) => target = value ? (target | LaneRules.Options.ResetToDefault) : (target & ~LaneRules.Options.ResetToDefault)
+                resetToDefault.ApplyTo(ref laneRules.m_Options, (value, ref target) =>
+                    target = value ? (target | LaneRules.Options.ResetToDefault) : (target & ~LaneRules.Options.ResetToDefault)
                 );
                 speedLimit.ApplyTo(ref laneRules.m_SpeedLimit, (value, ref target) => target = value / 1.8f);
             }
@@ -246,18 +245,15 @@ namespace TrafficManager.Models.UI
         public struct RoadRuleMasterLaneRule : IJsonReadable, IJsonWritable, IEquatable<RoadRuleMasterLaneRule>
         {
             private MasterLaneRules.Rule.Option option;
-            private int fixedCost;
 
             public void ReadFrom(MasterLaneRules.Rule source)
             {
                 option = source.m_Option;
-                fixedCost = source.m_FixedCost;
             }
 
             public void ApplyTo(ref MasterLaneRules.Rule target)
             {
                 target.m_Option = option;
-                target.m_FixedCost = (ushort)math.clamp(fixedCost, 0, ushort.MaxValue);
             }
 
             public void Read(IJsonReader reader)
@@ -266,8 +262,6 @@ namespace TrafficManager.Models.UI
                 reader.ReadProperty(nameof(option));
                 reader.Read(out int value);
                 option = (MasterLaneRules.Rule.Option)value;
-                reader.ReadProperty(nameof(fixedCost));
-                reader.Read(out fixedCost);
                 reader.ReadMapEnd();
             }
 
@@ -276,14 +270,12 @@ namespace TrafficManager.Models.UI
                 writer.TypeBegin(GetType().FullName);
                 writer.PropertyName(nameof(option));
                 writer.Write((int)option);
-                writer.PropertyName(nameof(fixedCost));
-                writer.Write(fixedCost);
                 writer.TypeEnd();
             }
 
             public bool Equals(RoadRuleMasterLaneRule other)
             {
-                return option == other.option && fixedCost == other.fixedCost;
+                return option == other.option;
             }
 
             public override bool Equals(object obj)
@@ -293,7 +285,7 @@ namespace TrafficManager.Models.UI
 
             public override int GetHashCode()
             {
-                return HashCode.Combine(option, fixedCost);
+                return HashCode.Combine(option);
             }
 
             public static bool operator ==(RoadRuleMasterLaneRule left, RoadRuleMasterLaneRule right)

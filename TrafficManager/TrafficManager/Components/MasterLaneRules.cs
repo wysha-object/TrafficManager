@@ -13,15 +13,19 @@ namespace TrafficManager.Components
             {
                 None = 0,
 
+                Prefer = 4,
+
                 Forbidden = 1,
 
                 Disallow = 2,
 
-                FixedCost = 3,
+                // FixedCost = 3,
             }
 
             public Option m_Option;
-            public ushort m_FixedCost;
+
+            // schemaVersion 1
+            // public ushort m_FixedCost;
 
             public void Deserialize<TReader>(TReader reader)
                 where TReader : IReader
@@ -30,17 +34,26 @@ namespace TrafficManager.Components
 
                 reader.Read(out byte options);
                 m_Option = (Option)options;
-                reader.Read(out m_FixedCost);
+                if (schemaVersion <= 1)
+                {
+                    if ((int)m_Option == 3)
+                    {
+                        m_Option = Rule.Option.None;
+                    }
+                }
+                if (schemaVersion <= 1)
+                {
+                    reader.Read(out ushort _);
+                }
             }
 
             public void Serialize<TWriter>(TWriter writer)
                 where TWriter : IWriter
             {
-                ushort schemaVersion = 1;
+                ushort schemaVersion = 2;
                 writer.Write(schemaVersion);
 
                 writer.Write((byte)m_Option);
-                writer.Write(m_FixedCost);
             }
         }
 

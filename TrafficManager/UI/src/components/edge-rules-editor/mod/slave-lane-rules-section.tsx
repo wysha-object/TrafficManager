@@ -1,16 +1,11 @@
 import { triggerUpdateRoadRuleToolSlaveLaneRules } from 'cmds/road-rule-tool'
 import Checkbox from 'components/common/checkbox'
 import { PanelFoldout } from 'cs2/ui'
+import { FieldState } from 'enums'
+import { SlaveLaneRuleOption } from 'enums/road-rule-tool'
 import { useTranslate } from 'hooks/translate'
 import type { RoadRuleSlaveLane } from 'types/road-rule-tool'
 import VehicleRulesRows, { vehicleRuleChange } from './vehicle-rules-rows'
-
-const options = [
-  'EdgeRulesEditor.RulesEditorPage.None',
-  'EdgeRulesEditor.RulesEditorPage.Prefer',
-  'EdgeRulesEditor.RulesEditorPage.Forbidden',
-  'EdgeRulesEditor.RulesEditorPage.Disallow',
-]
 
 export default function SlaveLaneRulesSection(props: {
   lane: RoadRuleSlaveLane
@@ -27,24 +22,30 @@ export default function SlaveLaneRulesSection(props: {
       >
         <Checkbox
           className='row-with-hover-effect'
-          isChecked={lane.keepInLane.state === 0 && lane.keepInLane.value}
-          label={
-            lane.keepInLane.state === 1
-              ? `${t('EdgeRulesEditor.RulesEditorPage.KeepInLane')} *`
-              : t('EdgeRulesEditor.RulesEditorPage.KeepInLane')
+          isChecked={
+            lane.keepInLane.state === FieldState.Applied &&
+            lane.keepInLane.value
           }
+          label={`${t('EdgeRulesEditor.RulesEditorPage.KeepInLane')}${
+            lane.keepInLane.state === FieldState.PartiallyApplied ? ' *' : ''
+          }`}
           onClick={() => {
             const vehicleRules = { ...lane.vehicleRules }
             for (const vehicle of Object.keys(
               vehicleRules,
             ) as (keyof typeof vehicleRules)[]) {
-              vehicleRules[vehicle] = { ...vehicleRules[vehicle], state: 1 }
+              vehicleRules[vehicle] = {
+                ...vehicleRules[vehicle],
+                state: FieldState.PartiallyApplied,
+              }
             }
             triggerUpdateRoadRuleToolSlaveLaneRules(
               selectedIndices.map((laneIndex) => ({
                 keepInLane: {
-                  state: 0,
-                  value: lane.keepInLane.state === 1 || !lane.keepInLane.value,
+                  state: FieldState.Applied,
+                  value:
+                    lane.keepInLane.state === FieldState.PartiallyApplied ||
+                    !lane.keepInLane.value,
                 },
                 laneIndex,
                 vehicleRules,
@@ -55,10 +56,14 @@ export default function SlaveLaneRulesSection(props: {
         />
       </PanelFoldout>
       <VehicleRulesRows
+        laneType='slave'
         onOptionChange={(vehicle, option) =>
           triggerUpdateRoadRuleToolSlaveLaneRules(
             selectedIndices.map((laneIndex) => ({
-              keepInLane: { ...lane.keepInLane, state: 1 },
+              keepInLane: {
+                ...lane.keepInLane,
+                state: FieldState.PartiallyApplied,
+              },
               laneIndex,
               vehicleRules: vehicleRuleChange(lane.vehicleRules, vehicle, {
                 option,
@@ -66,8 +71,20 @@ export default function SlaveLaneRulesSection(props: {
             })),
           )
         }
-        options={options}
         rules={lane.vehicleRules}
+        toLabel={(option) => {
+          switch (option) {
+            case SlaveLaneRuleOption.Prefer:
+              return t('EdgeRulesEditor.RulesEditorPage.Prefer')
+            case SlaveLaneRuleOption.Forbidden:
+              return t('EdgeRulesEditor.RulesEditorPage.Forbidden')
+            case SlaveLaneRuleOption.Disallow:
+              return t('EdgeRulesEditor.RulesEditorPage.Disallow')
+            case SlaveLaneRuleOption.None:
+            default:
+              return t('EdgeRulesEditor.RulesEditorPage.None')
+          }
+        }}
       />
     </div>
   )

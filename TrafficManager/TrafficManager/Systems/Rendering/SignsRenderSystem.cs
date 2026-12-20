@@ -32,23 +32,23 @@ namespace TrafficManager.Systems.Rendering
             InfoSignEmergencyPrefer,
             InfoSignEmergencyForbidden,
             InfoSignEmergencyDisallow,
-            InfoSignEmergencyFixed,
+            InfoSignEmergencyUnknown,
             InfoSignServicePrefer,
             InfoSignServiceForbidden,
             InfoSignServiceDisallow,
-            InfoSignServiceFixed,
+            InfoSignServiceUnknown,
             InfoSignPublicPrefer,
             InfoSignPublicForbidden,
             InfoSignPublicDisallow,
-            InfoSignPublicFixed,
+            InfoSignPublicUnknown,
             InfoSignPrivatePrefer,
             InfoSignPrivateForbidden,
             InfoSignPrivateDisallow,
-            InfoSignPrivateFixed,
+            InfoSignPrivateUnknown,
             InfoSignBicyclePrefer,
             InfoSignBicycleForbidden,
             InfoSignBicycleDisallow,
-            InfoSignBicycleFixed,
+            InfoSignBicycleUnknown,
             InfoSignKeepInLane,
         }
 
@@ -186,7 +186,7 @@ namespace TrafficManager.Systems.Rendering
         private sealed class CameraBuffer
         {
             public ComputeBuffer m_Instances;
-            public readonly ComputeBuffer m_Args = new(1, 5 * sizeof(uint), ComputeBufferType.DrawIndirect);
+            public readonly ComputeBuffer m_Args = new(1, 5 * sizeof(uint), ComputeBufferType.IndirectArguments);
             public readonly uint[] m_DrawArgs = { 6, 0, 0, 0, 0 };
             public readonly MaterialPropertyBlock m_Properties = new();
 

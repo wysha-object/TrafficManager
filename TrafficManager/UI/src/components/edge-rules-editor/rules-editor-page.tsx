@@ -28,7 +28,10 @@ import type {
 import LaneRulesSection from './mod/lane-rules-section'
 import MasterLaneRulesSection from './mod/master-lane-rules-section'
 import SlaveLaneRulesSection from './mod/slave-lane-rules-section'
-import { mergeVehicleRules } from './mod/vehicle-rules-rows'
+import {
+  mergeMasterLaneVehicleRules,
+  mergeSlaveLaneVehicleRules,
+} from './mod/vehicle-rules-rows'
 import { FieldValue } from 'types'
 import { RoadRuleToolState } from 'enums/road-rule-tool'
 
@@ -85,7 +88,7 @@ export default function RulesEditorPage() {
       masterLane = masterLane
         ? {
             ...masterLane,
-            vehicleRules: mergeVehicleRules(
+            vehicleRules: mergeMasterLaneVehicleRules(
               masterLane.vehicleRules,
               item.vehicleRules,
             ),
@@ -99,7 +102,7 @@ export default function RulesEditorPage() {
         ? {
             ...slaveLane,
             keepInLane: mergeField(slaveLane.keepInLane, item.keepInLane),
-            vehicleRules: mergeVehicleRules(
+            vehicleRules: mergeSlaveLaneVehicleRules(
               slaveLane.vehicleRules,
               item.vehicleRules,
             ),

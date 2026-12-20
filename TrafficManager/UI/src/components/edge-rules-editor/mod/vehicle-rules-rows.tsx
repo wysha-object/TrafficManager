@@ -1,9 +1,17 @@
 import BaseTipArea from 'components/base/base-tip-area'
-import Range from 'components/common/range'
 import { Dropdown, DropdownItem, DropdownToggle, PanelFoldout } from 'cs2/ui'
+import { FieldState } from 'enums'
+import {
+  MasterLaneRuleOption,
+  SlaveLaneRuleOption,
+} from 'enums/road-rule-tool'
 import { useTranslate } from 'hooks/translate'
 import { Fragment } from 'react'
 import { VehicleValues, FieldValue } from 'types'
+import type {
+  RoadRuleMasterLaneRule,
+  RoadRuleSlaveLaneRule,
+} from 'types/road-rule-tool'
 
 const vehicles = [
   'personalCar',
@@ -41,43 +49,106 @@ export function vehicleRuleChange<T>(
     vehicles.map((key) => [
       key,
       selected.includes(key)
-        ? { state: 0, value }
-        : { state: 1, value: rules[key].value },
+        ? { state: FieldState.Applied, value }
+        : { state: FieldState.PartiallyApplied, value: rules[key].value },
     ]),
   ) as VehicleValues<T>
 }
 
-export function mergeVehicleRules<
-  T extends { option: number; fixedCost?: number },
->(first: VehicleValues<T>, next: VehicleValues<T>): VehicleValues<T> {
+export function mergeMasterLaneVehicleRules(
+  first: VehicleValues<RoadRuleMasterLaneRule>,
+  next: VehicleValues<RoadRuleMasterLaneRule>,
+): VehicleValues<RoadRuleMasterLaneRule> {
   return Object.fromEntries(
     vehicles.map((key) => {
       const left = first[key]
       const right = next[key]
       const sameOption = left.value.option === right.value.option
-      const field: FieldValue<T> = {
+      const field: FieldValue<RoadRuleMasterLaneRule> = {
         state:
-          left.state === 0 &&
-          right.state === 0 &&
-          sameOption &&
-          left.value.fixedCost === right.value.fixedCost
-            ? 0
-            : 1,
-        value: sameOption ? left.value : { ...left.value, option: 0 },
+          left.state === FieldState.Applied &&
+          right.state === FieldState.Applied &&
+          sameOption
+            ? FieldState.Applied
+            : FieldState.PartiallyApplied,
+        value: sameOption
+          ? left.value
+          : { ...left.value, option: MasterLaneRuleOption.None },
       }
       return [key, field]
     }),
-  ) as VehicleValues<T>
+  ) as VehicleValues<RoadRuleMasterLaneRule>
 }
 
-export default function VehicleRulesRows<
-  T extends { option: number; fixedCost?: number },
->(props: {
-  rules: VehicleValues<T>
-  options: string[]
-  onOptionChange: (selected: readonly Vehicle[], option: number) => void
-  onFixedCostChange?: (selected: readonly Vehicle[], value: number) => void
-}) {
+export function mergeSlaveLaneVehicleRules(
+  first: VehicleValues<RoadRuleSlaveLaneRule>,
+  next: VehicleValues<RoadRuleSlaveLaneRule>,
+): VehicleValues<RoadRuleSlaveLaneRule> {
+  return Object.fromEntries(
+    vehicles.map((key) => {
+      const left = first[key]
+      const right = next[key]
+      const sameOption = left.value.option === right.value.option
+      const field: FieldValue<RoadRuleSlaveLaneRule> = {
+        state:
+          left.state === FieldState.Applied &&
+          right.state === FieldState.Applied &&
+          sameOption
+            ? FieldState.Applied
+            : FieldState.PartiallyApplied,
+        value: sameOption
+          ? left.value
+          : { ...left.value, option: SlaveLaneRuleOption.None },
+      }
+      return [key, field]
+    }),
+  ) as VehicleValues<RoadRuleSlaveLaneRule>
+}
+
+type VehicleRulesRowsProps =
+  | {
+      laneType: 'master'
+      rules: VehicleValues<RoadRuleMasterLaneRule>
+      toLabel: (option: MasterLaneRuleOption) => string
+      onOptionChange: (
+        selected: readonly Vehicle[],
+        option: MasterLaneRuleOption,
+      ) => void
+    }
+  | {
+      laneType: 'slave'
+      rules: VehicleValues<RoadRuleSlaveLaneRule>
+      toLabel: (option: SlaveLaneRuleOption) => string
+      onOptionChange: (
+        selected: readonly Vehicle[],
+        option: SlaveLaneRuleOption,
+      ) => void
+    }
+
+function renderOptions<T extends number>(
+  values: { None: T; Prefer: T; Forbidden: T; Disallow: T },
+  toLabel: (option: T) => string,
+  onChange: (option: T) => void,
+) {
+  function item(option: T) {
+    return (
+      <DropdownItem onChange={() => onChange(option)} value={option}>
+        {toLabel(option)}
+      </DropdownItem>
+    )
+  }
+
+  return (
+    <>
+      {item(values.None)}
+      {item(values.Prefer)}
+      {item(values.Forbidden)}
+      {item(values.Disallow)}
+    </>
+  )
+}
+
+export default function VehicleRulesRows(props: VehicleRulesRowsProps) {
   const { t } = useTranslate()
 
   function renderRule(
@@ -85,57 +156,41 @@ export default function VehicleRulesRows<
     selected: readonly [Vehicle, ...Vehicle[]],
   ) {
     const firstRule = props.rules[selected[0]]
-    const option = props.options[firstRule.value.option]
+    const label =
+      props.laneType === 'master'
+        ? props.toLabel(props.rules[selected[0]].value.option)
+        : props.toLabel(props.rules[selected[0]].value.option)
     const mixed = selected.some((vehicle) => {
       const rule = props.rules[vehicle]
       return (
-        rule.state === 1 ||
-        rule.value.option !== firstRule.value.option ||
-        rule.value.fixedCost !== firstRule.value.fixedCost
+        rule.state === FieldState.PartiallyApplied ||
+        rule.value.option !== firstRule.value.option
       )
     })
 
     return (
-      <div>
-        <div className='row-with-hover-effect'>
-          <span style={{ flex: 1 }}>{`${t(name)}${mixed ? '*' : ''}`}</span>
-          <Dropdown
-            content={props.options.map((option, index) => (
-              <DropdownItem
-                key={option}
-                onChange={(value) => props.onOptionChange(selected, value)}
-                value={index}
-              >
-                {t(option)}
-              </DropdownItem>
-            ))}
-          >
-            <BaseTipArea
-              position='right'
-              tooltip={t('EdgeRulesEditor.RulesEditorPage.RuleTooltip')}
-            >
-              <DropdownToggle style={{ width: '8em', margin: '0 0.5em' }}>
-                {option && t(option)}
-              </DropdownToggle>
-            </BaseTipArea>
-          </Dropdown>
-        </div>
-        <Range
-          textFieldRegExp='^[0-9]*$'
-          className='row-with-hover-effect'
-          defaultValue={0}
-          disabled={
-            !props.onFixedCostChange ||
-            selected.some((vehicle) => props.rules[vehicle].value.option !== 3)
+      <div className='row-with-hover-effect'>
+        <span style={{ flex: 1 }}>{`${t(name)}${mixed ? '*' : ''}`}</span>
+        <Dropdown
+          content={
+            props.laneType === 'master'
+              ? renderOptions(MasterLaneRuleOption, props.toLabel, (option) =>
+                  props.onOptionChange(selected, option),
+                )
+              : renderOptions(SlaveLaneRuleOption, props.toLabel, (option) =>
+                  props.onOptionChange(selected, option),
+                )
           }
-          enableTextField
-          formatValue={(value) => `${mixed ? '*' : ''}${value}`}
-          label={t('EdgeRulesEditor.RulesEditorPage.FixedCost')}
-          onValueChange={(value) => props.onFixedCostChange?.(selected, value)}
-          range={{ max: 65535, min: 0, step: 1, type: 'step' }}
-          singleLine
-          value={firstRule.value.fixedCost ?? 0}
-        />
+        >
+          <BaseTipArea
+            position='right'
+            tooltip={t('EdgeRulesEditor.RulesEditorPage.RuleTooltip')}
+          >
+            <DropdownToggle style={{ width: '8em', margin: '0 0.5em' }}>
+              {label}
+            </DropdownToggle>
+          </BaseTipArea>
+        </Dropdown>
       </div>
     )
   }

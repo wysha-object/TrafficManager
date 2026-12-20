@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "規則を編集する道路区間を選択してください。",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "選択数: {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "禁止",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "固定コスト",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "回避",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "車線を維持",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "選択した車線で車両が車線変更しにくくなります。",

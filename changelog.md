@@ -1,3 +1,0 @@
-- Remove fixed cost
-- Add prefer fot lane group
-- Reuse fixed-cost icons to indicate differing rules within a vehicle group

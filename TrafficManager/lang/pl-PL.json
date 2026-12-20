@@ -61,7 +61,6 @@
     "EdgeRulesEditor.EdgeListPage.SelectEdge": "Wybierz odcinki dróg, aby edytować ich reguły.",
     "EdgeRulesEditor.EdgeListPage.SelectedEdgeCount": "Wybrano: {{count}}",
     "EdgeRulesEditor.RulesEditorPage.Disallow": "Zabroń",
-    "EdgeRulesEditor.RulesEditorPage.FixedCost": "Stały koszt",
     "EdgeRulesEditor.RulesEditorPage.Forbidden": "Unikaj",
     "EdgeRulesEditor.RulesEditorPage.KeepInLane": "Pozostań na pasie",
     "EdgeRulesEditor.RulesEditorPage.KeepInLaneTooltip": "Zmniejsza prawdopodobieństwo zmiany pasa przez pojazdy na wybranych pasach.",
